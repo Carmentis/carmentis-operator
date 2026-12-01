@@ -1,3 +1,10 @@
+## [1.17.3](https://github.com/Carmentis/carmentis-operator/compare/v1.17.2...v1.17.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **anchor:** require chainStorageInDays for new application ledgers ([bb11542](https://github.com/Carmentis/carmentis-operator/commit/bb115424ec2ac6c26e996479098ef9feccdd1cf9))
+
 ## [1.17.2](https://github.com/Carmentis/carmentis-operator/compare/v1.17.1...v1.17.2) (2026-11-26)
 
 
