@@ -402,9 +402,16 @@ export class WalletAnchoringRequestService {
 				applicationLedgerVb
 			);
 		} else {
+			// the storage duration is required when creating a new application ledger
+			const chainStorageInDays = anchorDto.chainStorageInDays;
+			if (typeof chainStorageInDays !== 'number' || chainStorageInDays <= 0) {
+				throw new BadRequestException(
+					'A positive chainStorageInDays is required when creating a new application ledger'
+				);
+			}
 			const vbSeed = VirtualBlockchainSeed.create(
 				VirtualBlockchainType.APP_LEDGER_VIRTUAL_BLOCKCHAIN,
-				VirtualBlockchainExpiration.expiresInDays(100)
+				VirtualBlockchainExpiration.expiresInDays(chainStorageInDays)
 			)
 			vbSeedBytes = vbSeed.getGenesisSeed().toBytes();
 			mbBuilder = await WalletRequestBasedApplicationLedgerMicroblockBuilder.createFromEmptyVirtualBlockchain(
