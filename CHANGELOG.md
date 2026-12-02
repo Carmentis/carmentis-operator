@@ -1,3 +1,10 @@
+## [1.17.4](https://github.com/Carmentis/carmentis-operator/compare/v1.17.3...v1.17.4) (2026-12-02)
+
+
+### Bug Fixes
+
+* **vc:** verify SD-JWT issuer signatures with did:jwk public keys ([9595a76](https://github.com/Carmentis/carmentis-operator/commit/9595a76cb6b2552ac01dbd23778223c004cb1edc))
+
 ## [1.17.3](https://github.com/Carmentis/carmentis-operator/compare/v1.17.2...v1.17.3) (2026-12-01)
 
 
