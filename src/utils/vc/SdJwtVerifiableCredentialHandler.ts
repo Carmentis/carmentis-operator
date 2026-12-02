@@ -3,7 +3,6 @@ import { decodeJwt, SafeVerifyResult, SDJwt, getClaimsSync } from '@sd-jwt/core'
 import { digest } from '@sd-jwt/crypto-nodejs';
 import { match, P } from 'ts-pattern';
 import { CryptoUtils } from '../CryptoUtils';
-import { DidUtils } from '../did/DidUtils';
 import { SDJwtVcInstance, VerificationResult } from '@sd-jwt/sd-jwt-vc';
 import {
 	SdJwtVerifiableCredentialVerificationRequestDto,
@@ -139,9 +138,13 @@ export class SdJwtVerifiableCredentialHandler implements IVerifiableCredentialHa
 	}
 
 	private async convertIssuerToSdJwtVerifier(party: string) {
-		const pk = await DidUtils.resolveDidAsCryptoKey(party);
-		const jwk = await CryptoUtils.convertCryptoKeyToJwk(pk);
-		return CryptoUtils.createSdJwtVerifierFromJwk(jwk);
+		// The issuer is expected to be identified by a did:jwk, whose key (EC, OKP, RSA, ...)
+		// is decoded by the SDK so that the matching signature algorithm is used.
+		if (!party.startsWith('did:jwk:')) {
+			throw new Error(`Unsupported issuer identifier "${party}": expected a did:jwk`);
+		}
+		const pk = await CryptoUtils.decodePublicSignatureKey(party);
+		return CryptoUtils.createSdJwtVerifierFromPublicKey(pk);
 	}
 
 	private async convertSubjectToSdJwtVerifier(party: string) {
