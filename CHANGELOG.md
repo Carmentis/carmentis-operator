@@ -1,3 +1,10 @@
+## [1.17.7](https://github.com/Carmentis/carmentis-operator/compare/v1.17.6...v1.17.7) (2026-12-07)
+
+
+### Bug Fixes
+
+* update SDK core to 1.18 ([267e3ae](https://github.com/Carmentis/carmentis-operator/commit/267e3ae8d5ca235d6501c356e5d0225a5c0b8c17))
+
 ## [1.17.6](https://github.com/Carmentis/carmentis-operator/compare/v1.17.5...v1.17.6) (2026-12-07)
 
 
