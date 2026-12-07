@@ -1,3 +1,10 @@
+## [1.17.6](https://github.com/Carmentis/carmentis-operator/compare/v1.17.5...v1.17.6) (2026-12-07)
+
+
+### Bug Fixes
+
+* update Carmentis Desk connect SDK handling ([c2364b4](https://github.com/Carmentis/carmentis-operator/commit/c2364b4766c54fa5f7ce5d772ca0b2442ff4573a))
+
 ## [1.17.5](https://github.com/Carmentis/carmentis-operator/compare/v1.17.4...v1.17.5) (2026-12-02)
 
 
