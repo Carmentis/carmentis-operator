@@ -26,6 +26,10 @@ export abstract class AbstractOperatorConfig {
 		}
 	}
 
+	getKmsServers(): { name: string; url: string }[] {
+		return this.config.operator.kms.servers.map(({ name, url }) => ({ name, url: url as string }));
+	}
+
 	isRunningInDevMode(): boolean {
 		return this.config.operator.dev;
 	}

@@ -109,6 +109,21 @@ export const ConfigSchema = z.object({
 			}).prefault({}),
 		}).prefault({}).describe("Protocols configuration."),
 
+		kms: z.object({
+			servers: z.array(z.object({
+				name: z.string().min(1).describe("Name shown in the wallet creation form."),
+				url: z.string().refine((value) => {
+					try {
+						return ['http:', 'https:'].includes(new URL(value.trim()).protocol);
+					} catch {
+						return false;
+					}
+				}, "The KMS URL must be a valid http(s) URL.")
+					.transform((value) => new URL(value.trim()).toString().replace(/\/+$/, ''))
+					.describe("Base URL of the Carmentis KMS."),
+			})).default([]).describe("Carmentis KMS servers that can hold the key of a wallet."),
+		}).prefault({}).describe("Carmentis KMS configuration."),
+
 		paths: z.object({
 			home: z.string().default(join(process.cwd(), 'operator'))
 				.describe("Base directory for all relative paths."),

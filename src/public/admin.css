@@ -197,6 +197,134 @@ textarea {
 	min-height: 100px;
 }
 
+/* Selectable cards: a radio group rendered as a list of cards. */
+.choice-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	gap: var(--spacing-sm);
+}
+
+.form-group .choice-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-xs);
+	margin: 0;
+	padding: var(--spacing-md);
+	border: 1px solid var(--color-border);
+	border-radius: 6px;
+	background: var(--color-bg-light);
+	font-weight: 400;
+	cursor: pointer;
+	transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.choice-card:hover {
+	border-color: var(--color-primary);
+}
+
+.choice-card input[type="radio"] {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.choice-card:has(input:checked) {
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.15);
+}
+
+.choice-card:has(input:focus-visible) {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+.choice-card-title {
+	font-weight: 600;
+	color: var(--color-text);
+}
+
+.choice-card:has(input:checked) .choice-card-title::before {
+	content: "\2713  ";
+	color: var(--color-primary);
+}
+
+.choice-card-description {
+	font-size: 12px;
+	color: var(--color-text-secondary);
+}
+
+/* Stepper of the wallet creation form. */
+.stepper {
+	display: flex;
+	gap: var(--spacing-sm);
+	list-style: none;
+	margin-bottom: var(--spacing-lg);
+}
+
+.stepper-item {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-sm);
+	padding: var(--spacing-sm) 0;
+	border-bottom: 3px solid var(--color-border);
+	color: var(--color-text-secondary);
+	cursor: pointer;
+}
+
+.stepper-number {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	border: 1px solid var(--color-border);
+	background: var(--color-bg-light);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.stepper-item.active {
+	border-bottom-color: var(--color-primary);
+	color: var(--color-text);
+	font-weight: 600;
+}
+
+.stepper-item.active .stepper-number,
+.stepper-item.done .stepper-number {
+	background: var(--color-primary);
+	border-color: var(--color-primary);
+	color: #fff;
+}
+
+.stepper-item.done {
+	border-bottom-color: var(--color-primary);
+}
+
+.wizard-step-intro {
+	margin-bottom: var(--spacing-md);
+	color: var(--color-text-secondary);
+}
+
+.wizard-nav {
+	display: flex;
+	gap: var(--spacing-sm);
+	margin-top: var(--spacing-lg);
+}
+
+/* Fields generated from the JSON Schema of a KMS plugin. */
+.schema-field {
+	margin-bottom: var(--spacing-md);
+}
+
+.schema-field-description {
+	font-size: 12px;
+	color: var(--color-text-secondary);
+	margin-bottom: var(--spacing-xs);
+}
+
 .layout {
 	display: flex;
 	min-height: 100vh;

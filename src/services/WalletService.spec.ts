@@ -6,6 +6,7 @@ import { WalletEntity } from '../entities/WalletEntity';
 import { PrivateKeyEntity } from '../entities/PrivateKeyEntity';
 import { PrivateKeyObjectType } from '../types/types';
 import { PrivateKeyService } from './PrivateKeyService';
+import { KmsService } from './KmsService';
 import { Bip39Utils } from '../utils/Bip39Utils';
 import { ApplicationEntity } from '../entities/ApplicationEntity';
 import { OrganizationEntity } from '../entities/OrganizationEntity';
@@ -65,7 +66,7 @@ describe('WalletService', () => {
 			entities: [WalletEntity, PrivateKeyEntity, OrganizationEntity, ApplicationEntity, ApiKeyEntity, AnchorRequestEntity],
 		});
 		await dataSource.initialize();
-		service = new WalletService(dataSource.getRepository(WalletEntity), new PrivateKeyService());
+		service = new WalletService(dataSource.getRepository(WalletEntity), new PrivateKeyService(), new KmsService({ getKmsServers: () => [] } as any));
 	});
 
 	afterEach(async () => {

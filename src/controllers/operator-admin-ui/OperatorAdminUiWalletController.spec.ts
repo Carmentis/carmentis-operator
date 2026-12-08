@@ -17,9 +17,10 @@ describe('OperatorAdminUiWalletController.create', () => {
 		const walletService = {
 			createWallet: vi.fn().mockResolvedValue({ id: '11111111-1111-4111-8111-111111111111' }),
 			generateActorPassphrase: vi.fn().mockReturnValue('generated'),
+			generateSeed: vi.fn().mockReturnValue('seed'),
 		};
 		const walletBalanceService = { getBalances: vi.fn() };
-		const controller = new OperatorAdminUiWalletController({} as any, walletService as any, walletBalanceService as any);
+		const controller = new OperatorAdminUiWalletController({} as any, walletService as any, walletBalanceService as any, { getServers: () => [] } as any);
 		const res = { redirect: vi.fn(), status: vi.fn().mockReturnThis(), render: vi.fn() };
 		return { controller, walletService, walletBalanceService, res };
 	}
@@ -67,7 +68,7 @@ describe('OperatorAdminUiWalletController.create', () => {
 		function setupAccount(wallet: object | null) {
 			const walletRepository = { findOne: vi.fn().mockResolvedValue(wallet) };
 			const walletBalanceService = { getBalances: vi.fn() };
-			const controller = new OperatorAdminUiWalletController(walletRepository as any, {} as any, walletBalanceService as any);
+			const controller = new OperatorAdminUiWalletController(walletRepository as any, {} as any, walletBalanceService as any, { getServers: () => [] } as any);
 			return { controller, walletRepository, walletBalanceService };
 		}
 

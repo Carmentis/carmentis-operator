@@ -17,7 +17,16 @@
 
 				{{>flash}}
 
-				<form method="post" action="{{#if wallet}}/admin/wallets/{{wallet.id}}/update{{else}}/admin/wallets{{/if}}">
+				<form method="post" action="{{#if wallet}}/admin/wallets/{{wallet.id}}/update{{else}}/admin/wallets{{/if}}" id="wallet-form" {{#unless wallet}}novalidate data-initial-step="{{#if flash}}2{{else}}1{{/if}}"{{/unless}}>
+					{{#unless wallet}}
+					<ol class="stepper" id="wizard-stepper">
+						<li class="stepper-item" data-step-indicator="1"><span class="stepper-number">1</span><span class="stepper-label">Wallet</span></li>
+						<li class="stepper-item" data-step-indicator="2"><span class="stepper-number">2</span><span class="stepper-label">Private key</span></li>
+						<li class="stepper-item" data-step-indicator="3"><span class="stepper-number">3</span><span class="stepper-label">Advanced</span></li>
+					</ol>
+					<section class="wizard-step" data-step="1">
+						<p class="wizard-step-intro">Name the wallet and choose the network it publishes to.</p>
+					{{/unless}}
 					<div class="form-group">
 						<label for="name">Name</label>
 						<input type="text" id="name" name="name" required value="{{wallet.name}}{{form.name}}">
@@ -52,51 +61,168 @@
 						</div>
 					</div>
 					{{/if}}
+					{{#if wallet}}
 					<div class="form-group">
 						<label for="allowedEndpointsRegex">Allowed endpoints regex (optional)</label>
 						<input type="text" id="allowedEndpointsRegex" name="allowedEndpointsRegex" value="{{wallet.allowedEndpointsRegex}}{{form.allowedEndpointsRegex}}">
 					</div>
+					{{/if}}
 
 					{{#unless wallet}}
+					</section>
+
+					<section class="wizard-step" data-step="2">
+						<p class="wizard-step-intro">Choose where the signing key of this wallet lives.</p>
 					<div class="form-group">
-						<label for="actorPassphrase">Actor passphrase (BIP39 mnemonic)</label>
-						<textarea id="actorPassphrase" name="actorPassphrase" required rows="2" autocomplete="off" spellcheck="false">{{actorPassphrase}}</textarea>
-						<div class="action-buttons" style="justify-content: flex-start; margin-top: 0.5rem;">
-							<button type="button" id="generate-passphrase-btn" class="btn btn-secondary">Regenerate</button>
-							<button type="button" id="copy-passphrase-btn" class="btn btn-secondary" data-copy-text="{{actorPassphrase}}">Copy</button>
+						<label id="key-type-label">Private key</label>
+						<div class="choice-cards" role="radiogroup" aria-labelledby="key-type-label">
+							<label class="choice-card">
+								<input type="radio" name="keyType" value="SEED" {{#if (eq keyType "SEED")}}checked{{/if}}>
+								<span class="choice-card-title">Seed</span>
+								<span class="choice-card-description">Derived from a seed kept encrypted by the Operator. Generate a new one or paste an existing one.</span>
+							</label>
+							<label class="choice-card">
+								<input type="radio" name="keyType" value="JWK" {{#if (eq keyType "JWK")}}checked{{/if}}>
+								<span class="choice-card-title">JWK</span>
+								<span class="choice-card-description">An existing private JSON Web Key (RFC 7517), kept encrypted by the Operator.</span>
+							</label>
+							{{#if kmsServers.length}}
+							<label class="choice-card">
+								<input type="radio" name="keyType" value="KMS" {{#if (eq keyType "KMS")}}checked{{/if}}>
+								<span class="choice-card-title">Carmentis KMS</span>
+								<span class="choice-card-description">The private key lives in a KMS and never leaves it: the KMS signs for the Operator.</span>
+							</label>
+							{{/if}}
 						</div>
-						<p style="font-size: 12px; color: var(--color-text-secondary);">
-							A BIP39 mnemonic (English words, 12 to 24 words with a valid checksum). Used to derive the actor identities of this wallet. It cannot be changed afterwards
-							and is not shown again: save it now, losing it means losing access to the identities derived from it.
-						</p>
 					</div>
 
-					<div class="form-group">
-						<label>Private key</label>
-						<label><input type="radio" name="keyType" value="SEED" {{#if (eq keyType "SEED")}}checked{{/if}}> Seed</label>
-						<label><input type="radio" name="keyType" value="JWK" {{#if (eq keyType "JWK")}}checked{{/if}}> JWK (JSON Web Key)</label>
+					<div class="form-group" id="kms-group">
+						<label for="kmsServerUrl">KMS server</label>
+						<select id="kmsServerUrl" name="kmsServerUrl">
+							{{#each kmsServers}}<option value="{{this.url}}">{{this.name}} ({{this.url}})</option>{{/each}}
+						</select>
+
+						<label id="kms-source-label" style="margin-top: var(--spacing-md);">Key source</label>
+						<div class="choice-cards" role="radiogroup" aria-labelledby="kms-source-label" style="margin-bottom: var(--spacing-md);">
+							<label class="choice-card">
+								<input type="radio" name="kmsSource" value="create" checked>
+								<span class="choice-card-title">Create a new key</span>
+								<span class="choice-card-description">The KMS generates the key; the Operator administers the new wallet and can delete it.</span>
+							</label>
+							<label class="choice-card">
+								<input type="radio" name="kmsSource" value="existing">
+								<span class="choice-card-title">Use an existing KMS wallet</span>
+								<span class="choice-card-description">Link a wallet created by the KMS administrator, from its id and API key. Nothing is created.</span>
+							</label>
+						</div>
+
+						<div id="kms-create-group">
+							<label for="kmsPluginId">Plugin</label>
+							<select id="kmsPluginId" name="kmsPluginId"></select>
+							<div id="kms-params-fields" style="margin-top: var(--spacing-md);"></div>
+							<input type="hidden" id="kmsParams" name="kmsParams">
+							<label for="kmsLabel">Label (optional)</label>
+							<input type="text" id="kmsLabel" name="kmsLabel">
+							<p id="kms-plugins-error" style="font-size: 12px; color: var(--color-danger, #c00);"></p>
+						</div>
+
+						<div id="kms-existing-group">
+							<label for="kmsWalletId">KMS wallet id</label>
+							<input type="text" id="kmsWalletId" name="kmsWalletId" autocomplete="off">
+							<label for="kmsApiKey">Wallet API key (wlt_…)</label>
+							<input type="password" id="kmsApiKey" name="kmsApiKey" autocomplete="off">
+						</div>
+						<p style="font-size: 12px; color: var(--color-text-secondary);">
+							The private key never leaves the KMS. The actor passphrase (advanced step) remains stored by the Operator.
+						</p>
 					</div>
 
 					<div class="form-group" id="seed-group">
 						<label for="seed">Seed</label>
-						<textarea id="seed" name="seed" rows="3" placeholder="Paste an existing seed, or generate a new one"></textarea>
+						<textarea id="seed" name="seed" rows="3" placeholder="Paste an existing seed, or keep the generated one">{{seed}}</textarea>
 						<div class="action-buttons" style="justify-content: flex-start; margin-top: 0.5rem;">
-							<button type="button" id="generate-seed-btn" class="btn btn-secondary">Generate a new seed</button>
-							<button type="button" id="copy-seed-btn" class="btn btn-secondary" data-copy-text="" style="display:none;">Copy</button>
+							<button type="button" id="generate-seed-btn" class="btn btn-secondary">Regenerate</button>
+							<button type="button" id="copy-seed-btn" class="btn btn-secondary" data-copy-text="{{seed}}">Copy</button>
 						</div>
+						<p style="font-size: 12px; color: var(--color-text-secondary);">
+							A new seed is generated for you. Save it now if you need it elsewhere, or paste an existing one.
+						</p>
 					</div>
 
 					<div class="form-group" id="jwk-group">
-						<label for="jwk">Private JWK</label>
-						<textarea id="jwk" name="jwk" rows="8" placeholder='{"kty":"EC","crv":"secp256k1","d":"…","x":"…","y":"…"}'></textarea>
+						<label id="jwk-source-label">JWK source</label>
+						<div class="choice-cards" role="radiogroup" aria-labelledby="jwk-source-label" style="margin-bottom: var(--spacing-md);">
+							<label class="choice-card">
+								<input type="radio" name="jwkSource" value="generate" checked>
+								<span class="choice-card-title">Generate a key</span>
+								<span class="choice-card-description">A fresh private JWK is generated for this wallet.</span>
+							</label>
+							<label class="choice-card">
+								<input type="radio" name="jwkSource" value="import">
+								<span class="choice-card-title">Import a JWK</span>
+								<span class="choice-card-description">Paste or load an existing private JSON Web Key.</span>
+							</label>
+						</div>
+
+						<div id="jwk-generate-controls">
+							<label for="jwkAlgorithm">Algorithm</label>
+							<select id="jwkAlgorithm">
+								{{#each jwkAlgorithms}}<option value="{{this}}" {{#if (eq this ../defaultJwkAlgorithm)}}selected{{/if}}>{{this}}</option>{{/each}}
+							</select>
+						</div>
+
+						<div id="jwk-summary" style="margin-top: var(--spacing-sm); font-size: 13px; color: var(--color-text-secondary);">
+							Key type: <strong id="jwk-type">…</strong>
+						</div>
+						<div class="action-buttons" style="justify-content: flex-start; margin: 0.5rem 0;">
+							<button type="button" id="jwk-regenerate-btn" class="btn btn-secondary">Regenerate</button>
+							<button type="button" id="jwk-toggle-btn" class="btn btn-secondary">Show key</button>
+							<label for="jwk-file" id="jwk-file-label" class="btn btn-secondary" style="margin: 0;">Load from file</label>
+							<input type="file" id="jwk-file" accept=".json,.jwk,application/json" style="display:none;">
+						</div>
+
+						<div id="jwk-details" style="display:none;">
+							<label for="jwk">Private JWK</label>
+							<textarea id="jwk" name="jwk" rows="8" spellcheck="false" placeholder='{"kty":"EC","crv":"secp256k1","d":"…","x":"…","y":"…"}'></textarea>
+						</div>
 						<p style="font-size: 12px; color: var(--color-text-secondary);">
-							The key is checked by signing and verifying a sample message before the wallet is created.
+							The private key is hidden by default. It is checked by signing and verifying a sample message before the wallet is created.
 						</p>
 					</div>
-					{{/unless}}
+					</section>
 
-					<button type="submit" class="btn btn-primary">{{#if wallet}}Save changes{{else}}Create wallet{{/if}}</button>
+					<section class="wizard-step" data-step="3">
+						<p class="wizard-step-intro">Optional and technical settings. The defaults suit most wallets.</p>
+						<div class="form-group">
+							<label for="allowedEndpointsRegex">Allowed endpoints regex (optional)</label>
+							<input type="text" id="allowedEndpointsRegex" name="allowedEndpointsRegex" value="{{form.allowedEndpointsRegex}}">
+							<p style="font-size: 12px; color: var(--color-text-secondary);">Restricts the endpoints this wallet may be used for. Empty means all endpoints are allowed.</p>
+						</div>
+
+						<div class="form-group">
+							<label for="actorPassphrase">Actor passphrase (BIP39 mnemonic)</label>
+							<textarea id="actorPassphrase" name="actorPassphrase" required rows="2" autocomplete="off" spellcheck="false">{{actorPassphrase}}</textarea>
+							<div class="action-buttons" style="justify-content: flex-start; margin-top: 0.5rem;">
+								<button type="button" id="generate-passphrase-btn" class="btn btn-secondary">Regenerate</button>
+								<button type="button" id="copy-passphrase-btn" class="btn btn-secondary" data-copy-text="{{actorPassphrase}}">Copy</button>
+							</div>
+							<p style="font-size: 12px; color: var(--color-text-secondary);">
+								A BIP39 mnemonic (English words, 12 to 24 words with a valid checksum). Used to derive the actor identities of this wallet. It cannot be changed afterwards
+								and is not shown again: save it now, losing it means losing access to the identities derived from it.
+							</p>
+						</div>
+					</section>
+
+					<div class="wizard-nav">
+						<button type="button" id="wizard-back" class="btn btn-secondary">Back</button>
+						<button type="button" id="wizard-next" class="btn btn-primary">Next</button>
+						<button type="submit" id="wizard-submit" class="btn btn-primary">Create wallet</button>
+						<a href="/admin/wallets" class="btn btn-secondary">Cancel</a>
+					</div>
+					{{else}}
+					<button type="submit" class="btn btn-primary">Save changes</button>
 					<a href="/admin/wallets" class="btn btn-secondary">Cancel</a>
+					{{/unless}}
 				</form>
 			</div>
 		</main>
@@ -109,12 +235,196 @@
 		const seedInput = document.getElementById('seed');
 		const jwkInput = document.getElementById('jwk');
 
+		const kmsGroup = document.getElementById('kms-group');
+		const kmsCreateGroup = document.getElementById('kms-create-group');
+		const kmsExistingGroup = document.getElementById('kms-existing-group');
+		const kmsServerSelect = document.getElementById('kmsServerUrl');
+		const kmsPluginSelect = document.getElementById('kmsPluginId');
+		const kmsParamsInput = document.getElementById('kmsParams');
+		const kmsPluginsError = document.getElementById('kms-plugins-error');
+		let kmsPlugins = [];
+
+		async function loadKmsPlugins() {
+			kmsPluginSelect.innerHTML = '';
+			kmsPluginsError.textContent = '';
+			kmsPlugins = [];
+			if (!kmsServerSelect.value) return;
+			const res = await fetch('/admin/wallets/kms/plugins', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ serverUrl: kmsServerSelect.value }),
+			});
+			if (!res.ok) {
+				const data = await res.json().catch(() => ({}));
+				kmsPluginsError.textContent = data.message || 'Could not load the plugins of this KMS.';
+				return;
+			}
+			kmsPlugins = await res.json();
+			if (kmsPlugins.length === 0) kmsPluginsError.textContent = 'This KMS has no plugin able to create wallets.';
+			for (const plugin of kmsPlugins) {
+				const option = document.createElement('option');
+				option.value = plugin.id;
+				option.textContent = plugin.name;
+				kmsPluginSelect.appendChild(option);
+			}
+			const preferred = kmsPlugins.find((p) => p.builtin) ?? kmsPlugins[0];
+			if (preferred) kmsPluginSelect.value = preferred.id;
+			renderKmsParams();
+		}
+
+		const SIMPLE_TYPES = ['string', 'number', 'integer', 'boolean'];
+
+		function humanize(name) {
+			const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').toLowerCase();
+			return words.charAt(0).toUpperCase() + words.slice(1);
+		}
+
+		/** A flat object schema (string, enum, number, integer, boolean) can be shown as a form; others fall back to raw JSON. */
+		function isFlatSchema(schema) {
+			if (!schema) return true;
+			const properties = schema.properties;
+			if (!properties) return schema.type === undefined || schema.type === 'object';
+			return Object.values(properties).every((p) => p && (Array.isArray(p.enum) || SIMPLE_TYPES.includes(p.type)));
+		}
+
+		/** Renders the `key/create` parameters of the selected plugin: lists for enums, inputs for the rest. */
+		function renderKmsParams() {
+			const container = document.getElementById('kms-params-fields');
+			container.replaceChildren();
+			kmsParamsInput.value = '';
+			const plugin = kmsPlugins.find((p) => p.id === kmsPluginSelect.value);
+			const schema = plugin?.keyCreationParams;
+
+			if (!isFlatSchema(schema)) {
+				const wrapper = document.createElement('div');
+				wrapper.className = 'schema-field';
+				const label = document.createElement('label');
+				label.textContent = 'Key parameters (JSON)';
+				const textarea = document.createElement('textarea');
+				textarea.rows = 4;
+				textarea.spellcheck = false;
+				textarea.placeholder = '{}';
+				textarea.addEventListener('input', () => { kmsParamsInput.value = textarea.value; });
+				wrapper.append(label, textarea);
+				container.appendChild(wrapper);
+				return;
+			}
+
+			const required = schema?.required ?? [];
+			const entries = Object.entries(schema?.properties ?? {});
+			if (entries.length === 0 && plugin) {
+				const note = document.createElement('p');
+				note.className = 'schema-field-description';
+				note.textContent = 'This plugin takes no parameter.';
+				container.appendChild(note);
+			}
+
+			const collect = () => {
+				const params = {};
+				container.querySelectorAll('[data-param]').forEach((input) => {
+					const name = input.dataset.param;
+					if (input.type === 'checkbox') params[name] = input.checked;
+					else if (input.value === '') return;
+					else if (input.dataset.kind === 'number' || input.dataset.kind === 'integer') params[name] = Number(input.value);
+					else if (input.dataset.kind === 'enum-number') params[name] = Number(input.value);
+					else if (input.dataset.kind === 'enum-boolean') params[name] = input.value === 'true';
+					else params[name] = input.value;
+				});
+				kmsParamsInput.value = JSON.stringify(params);
+			};
+
+			for (const [name, property] of entries) {
+				const wrapper = document.createElement('div');
+				wrapper.className = 'schema-field';
+				const id = 'kms-param-' + name;
+				const label = document.createElement('label');
+				label.htmlFor = id;
+				label.textContent = (property.title || humanize(name)) + (required.includes(name) ? ' *' : '');
+				wrapper.appendChild(label);
+				if (property.description) {
+					const description = document.createElement('p');
+					description.className = 'schema-field-description';
+					description.textContent = property.description;
+					wrapper.appendChild(description);
+				}
+
+				let input;
+				if (Array.isArray(property.enum)) {
+					input = document.createElement('select');
+					for (const value of property.enum) {
+						const option = document.createElement('option');
+						option.value = String(value);
+						option.textContent = String(value);
+						input.appendChild(option);
+					}
+					input.value = String(property.default ?? property.enum[0]);
+					input.dataset.kind = typeof property.enum[0] === 'number' ? 'enum-number'
+						: typeof property.enum[0] === 'boolean' ? 'enum-boolean' : 'enum';
+				} else if (property.type === 'boolean') {
+					input = document.createElement('input');
+					input.type = 'checkbox';
+					input.checked = property.default === true;
+					input.dataset.kind = 'boolean';
+				} else if (property.type === 'number' || property.type === 'integer') {
+					input = document.createElement('input');
+					input.type = 'number';
+					input.step = property.type === 'integer' ? '1' : 'any';
+					if (property.minimum !== undefined) input.min = property.minimum;
+					if (property.maximum !== undefined) input.max = property.maximum;
+					if (property.default !== undefined) input.value = property.default;
+					input.dataset.kind = property.type;
+				} else {
+					input = document.createElement('input');
+					input.type = 'text';
+					input.autocomplete = 'off';
+					if (property.default !== undefined) input.value = property.default;
+					input.dataset.kind = 'string';
+				}
+				input.id = id;
+				input.dataset.param = name;
+				input.required = required.includes(name) && input.type !== 'checkbox';
+				input.addEventListener('input', collect);
+				input.addEventListener('change', collect);
+				wrapper.appendChild(input);
+				container.appendChild(wrapper);
+			}
+			collect();
+		}
+
+		function refreshKms() {
+			const isExisting = document.querySelector('input[name="kmsSource"]:checked')?.value === 'existing';
+			kmsCreateGroup.style.display = isExisting ? 'none' : '';
+			kmsExistingGroup.style.display = isExisting ? '' : 'none';
+			const isKms = kmsGroup.style.display !== 'none';
+			document.getElementById('kmsWalletId').required = isExisting && isKms;
+			document.getElementById('kmsApiKey').required = isExisting && isKms;
+			// controls of a hidden section are disabled: they must neither block the submit nor be posted
+			const setEnabled = (group, enabled) => group.querySelectorAll('input, select, textarea').forEach((el) => { el.disabled = !enabled; });
+			setEnabled(kmsGroup, isKms);
+			if (isKms) {
+				setEnabled(kmsCreateGroup, !isExisting);
+				setEnabled(kmsExistingGroup, isExisting);
+			}
+		}
+		document.querySelectorAll('input[name="kmsSource"]').forEach((radio) => radio.addEventListener('change', refreshKms));
+		kmsServerSelect.addEventListener('change', loadKmsPlugins);
+		kmsPluginSelect.addEventListener('change', renderKmsParams);
+		let kmsPluginsRequested = false;
+
 		function refreshKeyType() {
-			const isJwk = document.querySelector('input[name="keyType"]:checked')?.value === 'JWK';
+			const keyType = document.querySelector('input[name="keyType"]:checked')?.value;
+			const isJwk = keyType === 'JWK';
+			const isKms = keyType === 'KMS';
 			jwkGroup.style.display = isJwk ? '' : 'none';
-			seedGroup.style.display = isJwk ? 'none' : '';
+			seedGroup.style.display = isJwk || isKms ? 'none' : '';
+			kmsGroup.style.display = isKms ? '' : 'none';
 			jwkInput.required = isJwk;
-			seedInput.required = !isJwk;
+			seedInput.required = !isJwk && !isKms;
+			refreshKms();
+			if (isKms && !kmsPluginsRequested) {
+				kmsPluginsRequested = true;
+				loadKmsPlugins();
+			}
 		}
 		document.querySelectorAll('input[name="keyType"]').forEach((radio) => radio.addEventListener('change', refreshKeyType));
 		refreshKeyType();
@@ -147,10 +457,157 @@
 			if (!res.ok) return;
 			const data = await res.json();
 			seedInput.value = data.seed;
-			const copyBtn = document.getElementById('copy-seed-btn');
-			copyBtn.setAttribute('data-copy-text', data.seed);
-			copyBtn.style.display = '';
+			document.getElementById('copy-seed-btn').setAttribute('data-copy-text', data.seed);
 		});
+		seedInput.addEventListener('input', () => document.getElementById('copy-seed-btn').setAttribute('data-copy-text', seedInput.value));
+
+		// ---- JWK: generated by default, or imported ----
+		const jwkAlgorithmSelect = document.getElementById('jwkAlgorithm');
+		const jwkGenerateControls = document.getElementById('jwk-generate-controls');
+		const jwkTypeLabel = document.getElementById('jwk-type');
+		const jwkDetails = document.getElementById('jwk-details');
+		const jwkToggleBtn = document.getElementById('jwk-toggle-btn');
+		const jwkRegenerateBtn = document.getElementById('jwk-regenerate-btn');
+		const jwkFileLabel = document.getElementById('jwk-file-label');
+		const jwkFileInput = document.getElementById('jwk-file');
+		let generatedJwk = '';
+		let importedJwk = '';
+		let jwkRevealed = false;
+
+		const isJwkImport = () => document.querySelector('input[name="jwkSource"]:checked')?.value === 'import';
+
+		/** The key type shown instead of the key itself, e.g. `AKP · ML-DSA-65`. */
+		function describeJwk(text) {
+			if (!text.trim()) return 'none yet';
+			try {
+				const jwk = JSON.parse(text);
+				const detail = jwk.alg || jwk.crv;
+				return [jwk.kty, detail].filter(Boolean).join(' · ') || 'unknown';
+			} catch {
+				return 'not valid JSON';
+			}
+		}
+
+		function refreshJwkSource() {
+			const isImport = isJwkImport();
+			jwkInput.readOnly = !isImport;
+			jwkInput.value = isImport ? importedJwk : generatedJwk;
+			jwkGenerateControls.style.display = isImport ? 'none' : '';
+			jwkRegenerateBtn.style.display = isImport ? 'none' : '';
+			jwkToggleBtn.style.display = isImport ? 'none' : '';
+			jwkFileLabel.style.display = isImport ? '' : 'none';
+			jwkDetails.style.display = isImport || jwkRevealed ? '' : 'none';
+			jwkToggleBtn.textContent = jwkRevealed ? 'Hide key' : 'Show key';
+			jwkTypeLabel.textContent = describeJwk(jwkInput.value);
+		}
+
+		async function generateJwk() {
+			jwkRegenerateBtn.disabled = true;
+			jwkTypeLabel.textContent = 'generating…';
+			try {
+				const res = await fetch('/admin/wallets/jwk', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ algorithm: jwkAlgorithmSelect.value }),
+				});
+				generatedJwk = res.ok ? JSON.stringify((await res.json()).jwk, null, 2) : '';
+			} catch {
+				generatedJwk = '';
+			} finally {
+				jwkRegenerateBtn.disabled = false;
+			}
+			refreshJwkSource();
+			if (!generatedJwk) jwkTypeLabel.textContent = 'generation failed, try again';
+		}
+
+		document.querySelectorAll('input[name="jwkSource"]').forEach((radio) => radio.addEventListener('change', refreshJwkSource));
+		jwkAlgorithmSelect.addEventListener('change', generateJwk);
+		jwkRegenerateBtn.addEventListener('click', generateJwk);
+		jwkToggleBtn.addEventListener('click', () => {
+			jwkRevealed = !jwkRevealed;
+			refreshJwkSource();
+		});
+		jwkInput.addEventListener('input', () => {
+			if (isJwkImport()) importedJwk = jwkInput.value;
+			jwkTypeLabel.textContent = describeJwk(jwkInput.value);
+		});
+		// an invalid (e.g. empty) key must be visible to be fixed
+		jwkInput.addEventListener('invalid', () => {
+			jwkRevealed = true;
+			refreshJwkSource();
+		});
+		jwkFileInput.addEventListener('change', async () => {
+			const file = jwkFileInput.files?.[0];
+			if (!file) return;
+			importedJwk = await file.text();
+			jwkFileInput.value = '';
+			refreshJwkSource();
+		});
+
+		// the key is generated up front; it is simply ignored if another key type is chosen
+		refreshJwkSource();
+		generateJwk();
+
+		// ---- stepper ----
+		const wizardForm = document.getElementById('wallet-form');
+		const steps = [...document.querySelectorAll('.wizard-step')];
+		const indicators = [...document.querySelectorAll('[data-step-indicator]')];
+		const backBtn = document.getElementById('wizard-back');
+		const nextBtn = document.getElementById('wizard-next');
+		const submitBtn = document.getElementById('wizard-submit');
+		let currentStep = Math.min(Math.max(Number(wizardForm.dataset.initialStep) || 1, 1), steps.length);
+
+		function showStep(index) {
+			currentStep = index;
+			steps.forEach((step, i) => { step.style.display = i + 1 === index ? '' : 'none'; });
+			indicators.forEach((item, i) => {
+				item.classList.toggle('active', i + 1 === index);
+				item.classList.toggle('done', i + 1 < index);
+			});
+			backBtn.style.display = index > 1 ? '' : 'none';
+			nextBtn.style.display = index < steps.length ? '' : 'none';
+			submitBtn.style.display = index === steps.length ? '' : 'none';
+		}
+
+		/** Checks the fields of a step (the form has `novalidate`, so hidden steps never block the submit). */
+		function validateStep(index) {
+			const controls = steps[index - 1].querySelectorAll('input, select, textarea');
+			for (const control of controls) {
+				if (!control.disabled && !control.checkValidity()) {
+					showStep(index);
+					control.reportValidity();
+					return false;
+				}
+			}
+			return true;
+		}
+
+		nextBtn.addEventListener('click', () => {
+			if (validateStep(currentStep)) showStep(currentStep + 1);
+		});
+		backBtn.addEventListener('click', () => showStep(currentStep - 1));
+		indicators.forEach((item, i) => item.addEventListener('click', () => {
+			// going back is always allowed; going forward requires the steps in between to be valid
+			for (let step = currentStep; step < i + 1; step++) {
+				if (!validateStep(step)) return;
+			}
+			showStep(i + 1);
+		}));
+		wizardForm.addEventListener('submit', (event) => {
+			// Enter on an earlier step moves forward instead of submitting
+			if (currentStep < steps.length) {
+				event.preventDefault();
+				nextBtn.click();
+				return;
+			}
+			for (let step = 1; step <= steps.length; step++) {
+				if (!validateStep(step)) {
+					event.preventDefault();
+					return;
+				}
+			}
+		});
+		showStep(currentStep);
 	</script>
 	{{/unless}}
 </body>

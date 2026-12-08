@@ -52,6 +52,7 @@ import { PdfController } from './controllers/pdf/PdfController';
 import { AuthGuard } from './guards/AuthGuard';
 import { SameOriginGuard } from './guards/SameOriginGuard';
 import { PrivateKeyService } from './services/PrivateKeyService';
+import { KmsService } from './services/KmsService';
 import { JsonSignatureService } from './services/JsonSignatureService';
 import { PrivateKeyEntity } from './entities/PrivateKeyEntity';
 import { WalletByIdPipe } from './pipes/WalletByIdPipe';
@@ -125,6 +126,7 @@ import { WalletOrganizationController } from './controllers/wallet/WalletOrganiz
 		WalletBalanceService,
 		WalletService,
 		PrivateKeyService,
+		KmsService,
 		JsonSignatureService,
 		ChainService,
 		AnchorRequestService,

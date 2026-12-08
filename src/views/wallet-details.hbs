@@ -45,6 +45,11 @@
 					<h3>Key</h3>
 					<dl class="detail-list">
 						<dt>Key type</dt><dd>{{key.keyType}}</dd>
+						{{#if key.kms}}
+						<dt>KMS server</dt><dd><code>{{key.kms.serverUrl}}</code></dd>
+						<dt>KMS wallet</dt><dd><code>{{key.kms.kmsWalletId}}</code>{{#if key.kms.label}} ({{key.kms.label}}){{/if}}</dd>
+						<dt>KMS plugin</dt><dd>{{key.kms.pluginId}}</dd>
+						{{/if}}
 						<dt>Public key</dt>
 						<dd>{{#if key.publicKey}}<code>{{key.publicKey}}</code>{{else}}Unavailable{{/if}}</dd>
 					</dl>

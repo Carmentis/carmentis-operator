@@ -21,9 +21,10 @@ import { SignatureSchemeId } from '@cmts-dev/carmentis-sdk-core';
 import { WalletEntity } from '../../entities/WalletEntity';
 import { WalletBalanceService } from '../../services/WalletBalanceService';
 import { WalletService } from '../../services/WalletService';
+import { KmsService } from '../../services/KmsService';
 import { WalletCreationDto } from '../../dto/wallet/WalletCreationDto';
 import { WalletUpdateDto } from '../../dto/admin/WalletUpdateDto';
-import { PrivateKeyObjectType } from '../../types/types';
+import { KmsKeyObject, PrivateKeyObjectType } from '../../types/types';
 import { CUSTOM_NETWORK_ID, DEFAULT_NETWORK_ID, resolveNetwork, WALLET_NETWORKS } from '../../config/WalletNetworks';
 import { OPERATOR_ADMIN_UI_PREFIX } from './OperatorAdminUiController';
 import {
@@ -50,6 +51,7 @@ export class OperatorAdminUiWalletController {
 		private readonly walletRepository: Repository<WalletEntity>,
 		private readonly walletService: WalletService,
 		private readonly walletBalanceService: WalletBalanceService,
+		private readonly kmsService: KmsService,
 	) {}
 
 	@Get()
@@ -158,28 +160,60 @@ export class OperatorAdminUiWalletController {
 		return { seed: this.walletService.generateSeed() };
 	}
 
+	/** Stateless helper for the KMS form: the plugins of a configured KMS server able to create wallets. */
+	@Post('kms/plugins')
+	async listKmsPlugins(@Body() body: Record<string, string>) {
+		const url = this.kmsService.resolveServerUrl(body.serverUrl);
+		const plugins = await this.kmsService.listPlugins(url);
+		return plugins.map(plugin => ({
+			id: plugin.id,
+			name: plugin.name,
+			description: plugin.description,
+			builtin: plugin.builtin,
+			keyCreationParams: plugin.capabilities.find(c => c.method === 'key/create')?.params,
+		}));
+	}
+
+	/** Stateless helper for the JWK part of the creation form: generates a private JWK, nothing is persisted. */
+	@Post('jwk')
+	generateJwk(@Body() body: { algorithm?: string }) {
+		return this.walletService.generateJwk(body?.algorithm || undefined);
+	}
+
 	@Post()
 	async create(@Req() req: Request, @Body() body: Record<string, string>, @Res() res: Response) {
+		// KMS wallet created by this request: it must be destroyed if the Operator wallet can't be saved,
+		// since the KMS returns its API key only once.
+		let createdKmsKey: KmsKeyObject | undefined;
 		try {
 			const endpoints = this.resolveEndpoints(body);
+			const privateKey = await this.buildPrivateKeyObject(body);
+			if (privateKey.keyType === PrivateKeyObjectType.KMS && privateKey.adminKey) {
+				createdKmsKey = privateKey;
+			}
 			const dto = await validateForm(WalletCreationDto, {
 				name: body.name,
 				rpcEndpoint: endpoints.rpcEndpoint,
 				indexerEndpoint: endpoints.indexerEndpoint,
 				allowedEndpointsRegex: emptyToUndefined(body.allowedEndpointsRegex),
 				actorPassphrase: body.actorPassphrase,
-				privateKey: this.buildPrivateKeyObject(body),
+				privateKey,
 			});
 			await this.walletService.createWallet(dto);
 			return redirectWithFlash(res, WALLETS_PATH, 'Wallet created.', 'success');
 		} catch (error) {
+			if (createdKmsKey) {
+				await this.kmsService.deleteWallet(createdKmsKey).catch(() => undefined);
+			}
 			// Re-render the form (rather than redirecting) so the user does not lose the
 			// pasted key; the secret fields are deliberately not echoed back.
 			return res.status(400).render('wallet-form', {
 				currentSection: 'wallets',
 				user: (req as any).user,
 				mode: 'create',
-				keyType: body.keyType === PrivateKeyObjectType.JWK ? PrivateKeyObjectType.JWK : PrivateKeyObjectType.SEED,
+				keyType: [PrivateKeyObjectType.JWK, PrivateKeyObjectType.KMS].includes(body.keyType as PrivateKeyObjectType)
+					? body.keyType
+					: PrivateKeyObjectType.SEED,
 				...this.buildCreationDefaults(body.network),
 				flash: getErrorMessage(error, 'Could not create this wallet.'),
 				flashType: 'error',
@@ -304,6 +338,11 @@ export class OperatorAdminUiWalletController {
 			networks: WALLET_NETWORKS,
 			network: network === CUSTOM_NETWORK_ID || resolveNetwork(network) ? network : DEFAULT_NETWORK_ID,
 			actorPassphrase: this.walletService.generateActorPassphrase(),
+			kmsServers: this.kmsService.getServers(),
+			// generated up front: the form ignores it when another key type is chosen
+			seed: this.walletService.generateSeed(),
+			jwkAlgorithms: WalletService.JWK_ALGORITHMS,
+			defaultJwkAlgorithm: WalletService.DEFAULT_JWK_ALGORITHM,
 		};
 	}
 
@@ -330,7 +369,32 @@ export class OperatorAdminUiWalletController {
 	}
 
 	/** Turns the flat form fields into the nested private key object (validated by the service). */
-	private buildPrivateKeyObject(body: Record<string, string>) {
+	private async buildPrivateKeyObject(body: Record<string, string>): Promise<any> {
+		if (body.keyType === PrivateKeyObjectType.KMS) {
+			const url = this.kmsService.resolveServerUrl(body.kmsServerUrl);
+			if (body.kmsSource === 'existing') {
+				if (!body.kmsWalletId?.trim() || !body.kmsApiKey?.trim()) {
+					throw new BadRequestException('Enter the id and the API key of the KMS wallet');
+				}
+				return this.kmsService.importWallet(url, body.kmsWalletId, body.kmsApiKey);
+			}
+			if (!body.kmsPluginId) {
+				throw new BadRequestException('Choose a KMS plugin');
+			}
+			let params: Record<string, unknown> | undefined;
+			if (body.kmsParams?.trim()) {
+				try {
+					params = JSON.parse(body.kmsParams);
+				} catch {
+					throw new BadRequestException('The KMS key parameters are not valid JSON');
+				}
+			}
+			return this.kmsService.createWallet(url, {
+				pluginId: body.kmsPluginId,
+				params,
+				label: emptyToUndefined(body.kmsLabel),
+			});
+		}
 		if (body.keyType === PrivateKeyObjectType.JWK) {
 			let jwk: unknown;
 			try {

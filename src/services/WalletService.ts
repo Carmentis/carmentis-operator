@@ -12,6 +12,7 @@ import {
 	ExternalKeyApplicationLedgerActorIdentity,
 	ExportedWallet,
 	Hash,
+	JwkPrivateSignatureKey,
 	KeyType,
 	SeedEncoder,
 	VirtualBlockchainType,
@@ -23,6 +24,7 @@ import { PrivateKeyUtils } from '../utils/PrivateKeyUtils';
 import { formatAtomicsAsCmts } from '../utils/TokenFormat';
 import { Bip39Utils } from '../utils/Bip39Utils';
 import { PrivateKeyService } from './PrivateKeyService';
+import { KmsService } from './KmsService';
 import { PrivateKeyEntity } from '../entities/PrivateKeyEntity';
 import { WalletCreationDto } from '../dto/wallet/WalletCreationDto';
 import { PrivateKeyObjectType } from '../types/types';
@@ -50,6 +52,7 @@ export class WalletService {
 		@InjectRepository(WalletEntity)
 		private readonly repo: Repository<WalletEntity>,
 		private readonly privateKeyService: PrivateKeyService,
+		private readonly kmsService: KmsService,
 	) {}
 
 	async findAll(): Promise<WalletEntity[]> {
@@ -210,6 +213,8 @@ export class WalletService {
 	 * Returns the private key of a wallet.
 	 * @param walletId
 	 */
+	// TODO(kms-actor-seed): single access point to the actor passphrase. KMS wallets will eventually use the
+	//  actor seed held by the KMS; for now, every wallet uses its locally stored passphrase.
 	async getActorPassphraseOfWallet(walletId: string) {
 		const wallet = await WalletEntity.findOne({
 			where: {
@@ -240,17 +245,45 @@ export class WalletService {
 	}
 
 	/**
+	 * Generates a fresh private JWK. Only the algorithms of {@link WalletService.JWK_ALGORITHMS} are
+	 * accepted, so that the form cannot be used to ask for an unsuitable key (e.g. a huge RSA modulus).
+	 *
+	 * @throws BadRequestException If the algorithm is not one of the offered ones.
+	 */
+	async generateJwk(algorithm: string = WalletService.DEFAULT_JWK_ALGORITHM): Promise<{ algorithm: string; jwk: Record<string, unknown> }> {
+		const alg = WalletService.JWK_ALGORITHMS.find(candidate => candidate === algorithm);
+		if (!alg) {
+			throw new BadRequestException(`Unsupported JWK algorithm "${algorithm}"`);
+		}
+		const key = await JwkPrivateSignatureKey.gen(alg);
+		return { algorithm: alg, jwk: key.getPrivateJwk() as unknown as Record<string, unknown> };
+	}
+
+	static readonly DEFAULT_JWK_ALGORITHM = 'ML-DSA-65' as const;
+
+	/** JWK algorithms offered for a generated key. */
+	static readonly JWK_ALGORITHMS = ['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87', 'ES256', 'ES384', 'ES256K', 'Ed25519'] as const;
+
+	/**
 	 * Non-secret facts about the key of a wallet, for display: its type and its public key.
 	 * The public key is `null` when it cannot be derived.
 	 */
-	async getKeyDetails(walletId: string): Promise<{ keyType: string; publicKey: string | null }> {
+	async getKeyDetails(walletId: string): Promise<{
+		keyType: string;
+		publicKey: string | null;
+		kms?: { serverUrl: string; kmsWalletId: string; pluginId: string; label?: string };
+	}> {
 		const privateKeyEntity = await this.getPrivateKeyEntityOfWallet(walletId);
-		const keyType = privateKeyEntity.privateKey.keyType;
+		const key = privateKeyEntity.privateKey;
+		// the API key and the admin key of a KMS wallet are never exposed
+		const kms = key.keyType === PrivateKeyObjectType.KMS
+			? { serverUrl: key.serverUrl, kmsWalletId: key.kmsWalletId, pluginId: key.pluginId, label: key.label }
+			: undefined;
 		try {
 			const publicKey = await this.getPublicKeyOfWallet(walletId);
-			return { keyType, publicKey: await CryptoEncoderFactory.defaultStringSignatureEncoder().encodePublicKey(publicKey) };
+			return { keyType: key.keyType, kms, publicKey: await CryptoEncoderFactory.defaultStringSignatureEncoder().encodePublicKey(publicKey) };
 		} catch {
-			return { keyType, publicKey: null };
+			return { keyType: key.keyType, kms, publicKey: null };
 		}
 	}
 
@@ -416,6 +449,17 @@ export class WalletService {
 				`Cannot delete this wallet: ${organizations} organization(s), ${applications} application(s) and ${apiKeys} API key(s) still depend on it. Delete or reassign them first.`,
 			);
 		}
+		// a KMS wallet is destroyed on the KMS first: if the KMS refuses, nothing is deleted locally.
+		// A wallet given by the KMS administrator (no admin key) is only removed locally.
+		const privateKeyEntity = await this.getPrivateKeyEntityOfWallet(id);
+		const key = privateKeyEntity.privateKey;
+		if (key.keyType === PrivateKeyObjectType.KMS && key.adminKey) {
+			await this.kmsService.deleteWallet(key);
+		}
 		await this.repo.delete(id);
+		if (key.keyType === PrivateKeyObjectType.KMS) {
+			// the entity holds the wallet API key: do not leave it behind
+			await PrivateKeyEntity.delete(privateKeyEntity.id);
+		}
 	}
 }
