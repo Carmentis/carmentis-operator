@@ -1,3 +1,10 @@
+# [1.18.0](https://github.com/Carmentis/carmentis-operator/compare/v1.17.7...v1.18.0) (2026-12-08)
+
+
+### Features
+
+* **wallet:** add KMS wallet support to admin interface ([4d89c85](https://github.com/Carmentis/carmentis-operator/commit/4d89c85c3c23b7e6e4fbd233cd781c22eded7d83))
+
 ## [1.17.7](https://github.com/Carmentis/carmentis-operator/compare/v1.17.6...v1.17.7) (2026-12-07)
 
 
