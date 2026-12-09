@@ -199,6 +199,17 @@ export class AppModule implements NestModule, OnApplicationBootstrap {
 		const httpServer = this.httpAdapterHost.httpAdapter.getHttpServer();
 
 		const infoMessage = () => {
+			// display the parameters
+			const {relayUrl} = this.config.getDeskAuthConfig();
+			const {origin, methods} = this.config.getCorsConfig();
+			const {checkCronExpression, submittedTimeoutSeconds} = this.config.getAnchoringConfig();
+			const servers = this.config.getKmsServers();
+			this.logger.log(`Relay URL: ${relayUrl}`)
+			this.logger.log(`CORS config: ${origin}, ${methods}`)
+			this.logger.log(`Anchoring check every: ${checkCronExpression}, submitted timeout: ${submittedTimeoutSeconds}`)
+			this.logger.log(`KMS servers: ${servers.map(s => s.url).join(", ")}`)
+
+
 			const address = httpServer.address();
 			const sep = "-".repeat(64);
 			this.logger.log([
