@@ -1,3 +1,15 @@
+# [2.0.0](https://github.com/Carmentis/carmentis-operator/compare/v1.18.0...v2.0.0) (2026-12-10)
+
+
+### Features
+
+* update SDK core to 1.20 ([c35759e](https://github.com/Carmentis/carmentis-operator/commit/c35759e7151df0a17e24f4d8a242eeed00be0f23))
+
+
+### BREAKING CHANGES
+
+* this version brings a new version of the SDK containing a breaking change on the application ledger
+
 # [1.18.0](https://github.com/Carmentis/carmentis-operator/compare/v1.17.7...v1.18.0) (2026-12-08)
 
 
