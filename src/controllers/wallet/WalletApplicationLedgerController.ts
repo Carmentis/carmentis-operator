@@ -253,7 +253,7 @@ export class WalletApplicationLedgerController {
 		const provider = wallet.getProvider();
 		const vb = await provider.loadApplicationLedgerVirtualBlockchain(Hash.from(applicationLedgerVbId))
 		const vbSeed = (await vb.getGenesisSeed()).toBytes();
-		const actorIdentity = await this.walletService.getActorIdentity(wallet, vbSeed);
+		const actorIdentity = await this.walletService.getActorIdentity(wallet, vbSeed, vb);
 		return vb.getRecord(height, actorIdentity);
 	}
 

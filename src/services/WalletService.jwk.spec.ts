@@ -3,7 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { WalletService } from './WalletService';
 
 function createService() {
-	return new WalletService({} as any, {} as any, {} as any);
+	return new WalletService({} as any, {} as any, {} as any, {} as any);
 }
 
 describe('WalletService.generateJwk', () => {

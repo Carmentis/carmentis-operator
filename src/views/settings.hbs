@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Settings - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				<h2>Settings</h2>
+				{{>flash}}
+
+				<form method="post" action="/admin/settings">
+					<div class="form-group">
+						<label id="pke-label">Default public key encryption scheme</label>
+						<p class="wizard-step-intro">Scheme used by default when joining or creating an application ledger.</p>
+						<div class="choice-cards" role="radiogroup" aria-labelledby="pke-label">
+							{{#each pkeSchemes}}
+							<label class="choice-card">
+								<input type="radio" name="defaultPkeScheme" value="{{id}}" {{#if (eq id ../defaultPkeScheme)}}checked{{/if}}>
+								<span class="choice-card-title">{{title}}</span>
+								<span class="choice-card-description">{{description}}</span>
+							</label>
+							{{/each}}
+						</div>
+					</div>
+					<button type="submit" class="btn btn-primary">Save</button>
+				</form>
+			</div>
+		</main>
+	</div>
+</body>
+</html>

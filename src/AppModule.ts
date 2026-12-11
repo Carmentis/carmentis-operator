@@ -18,6 +18,9 @@ import { ApiKeyEntity } from './entities/ApiKeyEntity';
 import { WalletEntity } from './entities/WalletEntity';
 import { ApplicationEntity } from './entities/ApplicationEntity';
 import { OrganizationEntity } from './entities/OrganizationEntity';
+import { SettingEntity } from './entities/SettingEntity';
+import { SettingsService } from './services/SettingsService';
+import { OperatorAdminUiSettingsController } from './controllers/operator-admin-ui/OperatorAdminUiSettingsController';
 import { CryptoService } from './services/CryptoService';
 import { WalletAnchoringRequestService } from './services/wallet-anchoring-request.service';
 import { EncryptionService } from './services/EncryptionService';
@@ -98,6 +101,7 @@ import { WalletOrganizationController } from './controllers/wallet/WalletOrganiz
 			PrivateKeyEntity,
 			ApplicationEntity,
 			OrganizationEntity,
+			SettingEntity,
 		]),
 		ScheduleModule.forRoot(),
 		ThrottlerModule.forRoot({
@@ -118,6 +122,7 @@ import { WalletOrganizationController } from './controllers/wallet/WalletOrganiz
 		EncryptionService,
 		ApiKeyService,
 		UserService,
+		SettingsService,
 		ApplicationService,
 		OrganizationService,
 		CatalogService,
@@ -162,6 +167,7 @@ import { WalletOrganizationController } from './controllers/wallet/WalletOrganiz
 		OperatorAdminUiSetupController,
 		OperatorAdminUiInvitationController,
 		OperatorAdminUiAccountController,
+		OperatorAdminUiSettingsController,
 		OperatorAdminUiWalletController,
 		OperatorAdminUiOrganizationController,
 		OperatorAdminUiApplicationController,

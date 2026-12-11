@@ -58,6 +58,8 @@ describe('WalletService', () => {
 		);
 	}
 
+	const settingsService = { getDefaultPkeScheme: async () => 0 } as any;
+
 	beforeEach(async () => {
 		dataSource = new DataSource({
 			type: 'sqlite',
@@ -66,7 +68,7 @@ describe('WalletService', () => {
 			entities: [WalletEntity, PrivateKeyEntity, OrganizationEntity, ApplicationEntity, ApiKeyEntity, AnchorRequestEntity],
 		});
 		await dataSource.initialize();
-		service = new WalletService(dataSource.getRepository(WalletEntity), new PrivateKeyService(), new KmsService({ getKmsServers: () => [] } as any));
+		service = new WalletService(dataSource.getRepository(WalletEntity), new PrivateKeyService(), new KmsService({ getKmsServers: () => [] } as any), settingsService);
 	});
 
 	afterEach(async () => {

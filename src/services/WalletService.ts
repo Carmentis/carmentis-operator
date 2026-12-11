@@ -6,6 +6,7 @@ import { ApplicationEntity } from '../entities/ApplicationEntity';
 import { OrganizationEntity } from '../entities/OrganizationEntity';
 import { ApiKeyEntity } from '../entities/ApiKeyEntity';
 import {
+	ApplicationLedgerVb,
 	Base64,
 	BytesToHexEncoder,
 	CryptoEncoderFactory,
@@ -14,6 +15,8 @@ import {
 	Hash,
 	JwkPrivateSignatureKey,
 	KeyType,
+	PublicKeyEncryptionSchemeId,
+	PublicSignatureKey,
 	SeedEncoder,
 	VirtualBlockchainType,
 	WalletCrypto,
@@ -24,6 +27,7 @@ import { PrivateKeyUtils } from '../utils/PrivateKeyUtils';
 import { formatAtomicsAsCmts } from '../utils/TokenFormat';
 import { Bip39Utils } from '../utils/Bip39Utils';
 import { PrivateKeyService } from './PrivateKeyService';
+import { SettingsService } from './SettingsService';
 import { KmsService } from './KmsService';
 import { PrivateKeyEntity } from '../entities/PrivateKeyEntity';
 import { WalletCreationDto } from '../dto/wallet/WalletCreationDto';
@@ -53,6 +57,7 @@ export class WalletService {
 		private readonly repo: Repository<WalletEntity>,
 		private readonly privateKeyService: PrivateKeyService,
 		private readonly kmsService: KmsService,
+		private readonly settingsService: SettingsService,
 	) {}
 
 	async findAll(): Promise<WalletEntity[]> {
@@ -198,16 +203,36 @@ export class WalletService {
 	}
 
 
-	async getActorIdentity(wallet: string | WalletEntity, vbSeed: Uint8Array) {
+	/**
+	 * Builds the identity under which the operator acts on an application ledger.
+	 *
+	 * @param vb The application ledger, when it already exists. If the operator is registered as an
+	 * actor in it, the identity uses the encryption scheme recorded for that actor; otherwise (new
+	 * ledger or actor not registered yet) it uses the default scheme chosen in the settings.
+	 */
+	async getActorIdentity(wallet: string | WalletEntity, vbSeed: Uint8Array, vb?: ApplicationLedgerVb) {
 		const walletId = typeof wallet === 'string' ? wallet : wallet.id;
 		const organizationPrivateKey = await this.getPrivateKeyOfWallet(walletId);
 		const organizationPublicKey = await organizationPrivateKey.getPublicKey();
 		const actorPassphrase = await this.getActorPassphraseOfWallet(walletId)
+		const pkeSchemeId = await this.resolveActorPkeSchemeId(organizationPublicKey, vb);
 		return await ExternalKeyApplicationLedgerActorIdentity.createFromPublicSignatureKeyAndMnemonic(
 			organizationPublicKey,
 			actorPassphrase,
 			vbSeed,
+			pkeSchemeId,
 		)
+	}
+
+	private async resolveActorPkeSchemeId(
+		publicKey: PublicSignatureKey,
+		vb?: ApplicationLedgerVb,
+	): Promise<PublicKeyEncryptionSchemeId> {
+		if (vb && (await vb.isPublicSignatureKeyRegistered(publicKey))) {
+			const actorId = await vb.getActorIdByPublicSignatureKey(publicKey);
+			return vb.getPublicKeyEncryptionSchemeIdForActorId(actorId);
+		}
+		return this.settingsService.getDefaultPkeScheme();
 	}
 	/**
 	 * Returns the private key of a wallet.

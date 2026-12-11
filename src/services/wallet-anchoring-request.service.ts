@@ -423,7 +423,11 @@ export class WalletAnchoringRequestService {
 
 		// the operator anchors using its official identity as the actor identity
 		const organizationPrivateKey = await this.walletService.getPrivateKeyOfWallet(wallet.id);
-		const actorIdentity = await this.walletService.getActorIdentity(wallet, vbSeedBytes);
+		const actorIdentity = await this.walletService.getActorIdentity(
+			wallet,
+			vbSeedBytes,
+			isCreatingNewApplicationLedger ? undefined : applicationLedgerVb,
+		);
 
 		// we construct the microblock
 		const mb = await mbBuilder.createMicroblockFromStateUpdateRequest(actorIdentity, {

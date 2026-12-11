@@ -33,7 +33,7 @@ export class OperatorResolverHydrator implements ResolverHydrator {
 
 		const vbSeedHash = await vb.getGenesisSeed();
 		const vbSeed = vbSeedHash.toBytes();
-		const actorIdentity = await this.walletService.getActorIdentity(this.walletEntity, vbSeed);
+		const actorIdentity = await this.walletService.getActorIdentity(this.walletEntity, vbSeed, vb);
         const data = await vb.getRecord(height, actorIdentity);
         const proof = await vb.exportMicroblockProof(
             actorIdentity,

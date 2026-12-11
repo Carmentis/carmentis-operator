@@ -14,8 +14,8 @@ export class ProofService {
         const author = proofAuthor ?? wallet.name;
 		const rawVbId = Buffer.from(vbId, 'hex')
 		const vbSeed = await VbUtils.getVbSeedFromVbId(wallet, rawVbId)
-		const actorIdentity = await this.walletService.getActorIdentity(wallet, vbSeed);
         const vb = await this.getVb(vbId, wallet);
+		const actorIdentity = await this.walletService.getActorIdentity(wallet, vbSeed, vb);
         const customInfo = { author };
 
         return await vb.exportProof(customInfo, actorIdentity);
