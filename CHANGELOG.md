@@ -1,3 +1,11 @@
+# [2.1.0](https://github.com/Carmentis/carmentis-operator/compare/v2.0.0...v2.1.0) (2026-12-11)
+
+
+### Features
+
+* add application ledger management to admin interface ([257e780](https://github.com/Carmentis/carmentis-operator/commit/257e7809b6966e8b1dd59cc120e16ecabcd46d95))
+* add configurable default PKE scheme ([e7f13bf](https://github.com/Carmentis/carmentis-operator/commit/e7f13bf3417ad25ae53e3686d4ae0fcf2764f77c))
+
 # [2.0.0](https://github.com/Carmentis/carmentis-operator/compare/v1.18.0...v2.0.0) (2026-12-10)
 
 
