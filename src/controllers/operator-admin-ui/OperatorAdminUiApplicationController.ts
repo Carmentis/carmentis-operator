@@ -100,19 +100,14 @@ export class OperatorAdminUiApplicationController {
 	@Get('new')
 	@Render('application-form')
 	async newForm(@Req() req: Request): Promise<any> {
-		const [wallets, organizations] = await Promise.all([
-			this.walletRepository.find({ select: { id: true, name: true }, order: { name: 'ASC' } }),
-			this.organizationRepository.find({
-				select: { id: true, name: true, wallet: { id: true } },
-				relations: { wallet: true },
-				order: { name: 'ASC' },
-			}),
-		]);
+		const organizations = await this.organizationRepository.find({
+			select: { id: true, name: true },
+			order: { name: 'ASC' },
+		});
 		return {
 			currentSection: 'applications',
 			user: (req as any).user,
 			mode: 'create',
-			wallets,
 			organizations,
 			flash: req.query?.flash,
 			flashType: req.query?.flashType,
@@ -123,7 +118,6 @@ export class OperatorAdminUiApplicationController {
 	async create(@Body() body: Record<string, string>, @Res() res: Response) {
 		try {
 			const dto = await validateForm(ApplicationCreationDto, {
-				walletId: emptyToUndefined(body.walletId),
 				organizationId: emptyToUndefined(body.organizationId),
 				name: body.name,
 				description: body.description,

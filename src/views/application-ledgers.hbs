@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Application ledgers - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				<h2>Application ledgers</h2>
+				<p class="text">
+					Application ledgers this operator has anchored on, as recorded by its anchor requests.
+					Deleting a ledger only removes its local anchor request history; the ledger stays on-chain.
+				</p>
+				{{>flash}}
+
+				<div class="master-detail">
+					<section class="master-list">
+						<div class="catalog-card-header">
+							<h3>Ledgers</h3>
+							<span class="badge">{{total}}</span>
+						</div>
+						<ul class="master-items">
+							{{#each ledgers}}
+							<li>
+								<a href="/admin/application-ledgers?page={{../page}}&id={{this.virtualBlockchainId}}" class="master-item {{#if (eq this.virtualBlockchainId ../selectedId)}}active{{/if}}">
+									<code class="master-item-id">{{this.virtualBlockchainId}}</code>
+									<span class="master-item-meta">{{#if this.application}}{{this.application.name}}{{else}}Unknown application{{/if}} &middot; {{this.anchorRequestCount}} request(s)</span>
+									<span class="master-item-meta">{{this.lastActivity}}</span>
+								</a>
+							</li>
+							{{else}}
+							<li class="master-empty">No application ledger yet.</li>
+							{{/each}}
+						</ul>
+						{{#if (gt pageCount 1)}}
+						<div class="pagination">
+							{{#if hasPrevious}}<a href="/admin/application-ledgers?page={{previousPage}}" class="btn btn-secondary">&lsaquo; Previous</a>{{else}}<span></span>{{/if}}
+							<span>Page {{page}} / {{pageCount}}</span>
+							{{#if hasNext}}<a href="/admin/application-ledgers?page={{nextPage}}" class="btn btn-secondary">Next &rsaquo;</a>{{else}}<span></span>{{/if}}
+						</div>
+						{{/if}}
+					</section>
+
+					<section class="master-detail-pane">
+						{{#if selected}}
+						<div class="page-header">
+							<h3>Application ledger</h3>
+							<div class="page-header-actions">
+								<form method="post" action="/admin/application-ledgers/{{selected.virtualBlockchainId}}/delete" style="display:inline;">
+									<button type="submit" class="btn btn-danger" data-confirm="Forget this application ledger? Its anchor requests are deleted from this operator; the ledger stays on-chain.">Delete</button>
+								</form>
+							</div>
+						</div>
+						<dl class="detail-list">
+							<dt>Virtual blockchain ID</dt><dd><code>{{selected.virtualBlockchainId}}</code></dd>
+							<dt>Application</dt><dd>{{#if selected.application}}<a href="/admin/applications/{{selected.application.id}}">{{selected.application.name}}</a>{{else}}Unknown{{/if}}</dd>
+							{{#if selected.application}}
+							<dt>Organization</dt><dd>{{selected.application.organization.name}}</dd>
+							<dt>Wallet</dt><dd><a href="/admin/wallets/{{selected.application.wallet.id}}">{{selected.application.wallet.name}}</a></dd>
+							{{/if}}
+							<dt>Anchor requests</dt><dd>{{selected.anchorRequests.length}}</dd>
+							<dt>Statuses</dt><dd>{{#each selected.statusCounts}}<span class="badge">{{this.status}}: {{this.count}}</span> {{/each}}</dd>
+						</dl>
+						<h4>Anchor requests</h4>
+						<table>
+							<thead>
+							<tr><th>Created</th><th>Status</th><th>Height</th><th>Microblock hash</th></tr>
+							</thead>
+							<tbody>
+							{{#each selected.anchorRequests}}
+							<tr>
+								<td>{{this.createdAt}}</td>
+								<td><span class="badge">{{this.status}}</span></td>
+								<td>{{#if this.submittedMicroblockHeight}}{{this.submittedMicroblockHeight}}{{else}}&ndash;{{/if}}</td>
+								<td>{{#if this.submittedMicroblockHash}}<code style="word-break: break-all;">{{this.submittedMicroblockHash}}</code>{{else}}&ndash;{{/if}}</td>
+							</tr>
+							{{/each}}
+							</tbody>
+						</table>
+						{{else}}
+						<p class="master-empty">Select an application ledger on the left to see its details.</p>
+						{{/if}}
+					</section>
+				</div>
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+</body>
+</html>

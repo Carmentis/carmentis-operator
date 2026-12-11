@@ -77,19 +77,17 @@ export class ApplicationService {
 		});
 	}
 
-	/** Creates a local application (not published): the organization must belong to the wallet. */
+	/** Creates a local application (not published). It is managed by the wallet of its organization. */
 	async createApplication(dto: ApplicationCreationDto): Promise<ApplicationEntity> {
-		const wallet = await this.walletRepository.findOneBy({ id: dto.walletId });
-		if (!wallet) {
-			throw new NotFoundException('Wallet not found');
-		}
-		const organization = await this.organizationRepository.findOneBy({
-			id: dto.organizationId,
-			wallet: { id: wallet.id },
+		const organization = await this.organizationRepository.findOne({
+			where: { id: dto.organizationId },
+			relations: { wallet: true },
+			select: { id: true, name: true, wallet: { id: true, name: true } },
 		});
 		if (!organization) {
-			throw new BadRequestException('The organization does not exist or does not belong to this wallet');
+			throw new NotFoundException('Organization not found');
 		}
+		const wallet = organization.wallet;
 		return this.applicationRepository.save(
 			this.applicationRepository.create({
 				name: dto.name,

@@ -966,3 +966,70 @@ textarea {
 	color: var(--color-text);
 	font-weight: 500;
 }
+
+/* Master/detail layout: a paginated list on the left, the selected item on the right */
+.master-detail {
+	display: grid;
+	grid-template-columns: minmax(280px, 360px) 1fr;
+	gap: var(--spacing-md);
+	align-items: start;
+}
+
+.master-list,
+.master-detail-pane {
+	border: 1px solid var(--color-border);
+	border-radius: 6px;
+	background: var(--color-bg-light);
+	padding: var(--spacing-md);
+}
+
+.master-items {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.master-item {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: var(--spacing-sm);
+	border: 1px solid transparent;
+	border-radius: 6px;
+	text-decoration: none;
+	color: var(--color-text);
+}
+
+.master-item:hover {
+	border-color: var(--color-border);
+}
+
+.master-item.active {
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.15);
+}
+
+.master-item-id {
+	font-size: 12px;
+	word-break: break-all;
+}
+
+.master-item-meta,
+.master-empty {
+	font-size: 12px;
+	color: var(--color-text-secondary);
+}
+
+.pagination {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-top: var(--spacing-sm);
+	font-size: 13px;
+}
+
+@media (max-width: 900px) {
+	.master-detail {
+		grid-template-columns: 1fr;
+	}
+}

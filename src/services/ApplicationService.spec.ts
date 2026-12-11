@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { WalletEntity } from '../entities/WalletEntity';
 import { PrivateKeyEntity } from '../entities/PrivateKeyEntity';
@@ -66,35 +66,23 @@ describe('ApplicationService', () => {
 		return repository.save(repository.create({ vbId, name: 'app', wallet, organization }));
 	}
 
-	it('creates a local application that is not published yet', async () => {
+	it('creates a local application managed by the wallet of its organization', async () => {
 		const application = await service.createApplication({
 			name: 'my app',
 			description: 'about',
-			walletId: wallet.id,
 			organizationId: organization.id,
 		});
 
 		expect(application.vbId).toBeNull();
 		expect(application.name).toBe('my app');
 		expect(application.homepageUrl).toBe('');
+		expect(application.wallet.id).toBe(wallet.id);
+		expect(application.organization.id).toBe(organization.id);
 	});
 
-	it('refuses to create an application under an organization of another wallet', async () => {
-		const otherWallet = await dataSource
-			.getRepository(WalletEntity)
-			.save({ ...wallet, id: undefined, name: 'wallet-2' } as WalletEntity);
-		const foreignOrganization = await dataSource
-			.getRepository(OrganizationEntity)
-			.save({ name: 'other', city: 'Lyon', countryCode: 'FR', website: 'https://o.example', wallet: otherWallet });
-
+	it('refuses to create an application for an unknown organization', async () => {
 		await expect(
-			service.createApplication({ name: 'x', walletId: wallet.id, organizationId: foreignOrganization.id }),
-		).rejects.toThrow(BadRequestException);
-	});
-
-	it('refuses to create an application for an unknown wallet', async () => {
-		await expect(
-			service.createApplication({ name: 'x', walletId: '22222222-2222-4222-8222-222222222222', organizationId: organization.id }),
+			service.createApplication({ name: 'x', organizationId: '22222222-2222-4222-8222-222222222222' }),
 		).rejects.toThrow(NotFoundException);
 	});
 

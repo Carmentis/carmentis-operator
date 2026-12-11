@@ -66,6 +66,7 @@ async function bootstrap() {
 	app.setViewEngine('hbs');
 	hbs.registerPartials(join(viewsDir, 'partials'));
 	hbs.registerHelper('eq', (a: unknown, b: unknown) => a === b);
+	hbs.registerHelper('gt', (a: number, b: number) => a > b);
 
 
 	// Serve static assets

@@ -19,6 +19,8 @@ import { WalletEntity } from './entities/WalletEntity';
 import { ApplicationEntity } from './entities/ApplicationEntity';
 import { OrganizationEntity } from './entities/OrganizationEntity';
 import { SettingEntity } from './entities/SettingEntity';
+import { ApplicationLedgerService } from './services/ApplicationLedgerService';
+import { OperatorAdminUiApplicationLedgerController } from './controllers/operator-admin-ui/OperatorAdminUiApplicationLedgerController';
 import { SettingsService } from './services/SettingsService';
 import { OperatorAdminUiSettingsController } from './controllers/operator-admin-ui/OperatorAdminUiSettingsController';
 import { CryptoService } from './services/CryptoService';
@@ -123,6 +125,7 @@ import { WalletOrganizationController } from './controllers/wallet/WalletOrganiz
 		ApiKeyService,
 		UserService,
 		SettingsService,
+		ApplicationLedgerService,
 		ApplicationService,
 		OrganizationService,
 		CatalogService,
@@ -171,6 +174,7 @@ import { WalletOrganizationController } from './controllers/wallet/WalletOrganiz
 		OperatorAdminUiWalletController,
 		OperatorAdminUiOrganizationController,
 		OperatorAdminUiApplicationController,
+		OperatorAdminUiApplicationLedgerController,
 		OperatorAdminUiUserController,
 		OperatorAdminUiApiKeyController,
 		OperatorAdminUiDashboardController,
