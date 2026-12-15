@@ -14,6 +14,10 @@
 			<span class="nav-icon"><img src="/admin/static/icons/mail.svg" alt=""></span>
 			Invitations
 		</a>
+		<a href="/admin/settings" class="nav-link {{#if (eq currentSection "settings")}}active{{/if}}">
+			<span class="nav-icon"><img src="/admin/static/icons/key.svg" alt=""></span>
+			Settings
+		</a>
 
 		<div class="nav-section-label">On-chain</div>
 		<a href="/admin/wallets" class="nav-link {{#if (eq currentSection "wallets")}}active{{/if}}">
@@ -39,12 +43,6 @@
 		<a href="/admin/api-keys" class="nav-link {{#if (eq currentSection "api-keys")}}active{{/if}}">
 			<span class="nav-icon"><img src="/admin/static/icons/key.svg" alt=""></span>
 			API Keys
-		</a>
-
-		<div class="nav-section-label">Configuration</div>
-		<a href="/admin/settings" class="nav-link {{#if (eq currentSection "settings")}}active{{/if}}">
-			<span class="nav-icon"><img src="/admin/static/icons/key.svg" alt=""></span>
-			Settings
 		</a>
 	</nav>
 	<div class="sidebar-footer">
