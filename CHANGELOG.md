@@ -1,3 +1,11 @@
+## [2.1.1](https://github.com/Carmentis/carmentis-operator/compare/v2.1.0...v2.1.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* remove SDK core local override ([9368e20](https://github.com/Carmentis/carmentis-operator/commit/9368e20cc3759191b221123d181aeeae4188b1bf))
+* update SDK core to 1.23 ([cce7734](https://github.com/Carmentis/carmentis-operator/commit/cce7734e7b3e23c6281e65c1e932c88790af9fa0))
+
 # [2.1.0](https://github.com/Carmentis/carmentis-operator/compare/v2.0.0...v2.1.0) (2026-12-11)
 
 
