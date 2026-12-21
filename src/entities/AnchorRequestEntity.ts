@@ -20,7 +20,7 @@ export class AnchorRequestEntity extends BaseEntity {
 	/**
 	 * Status of the anchor request.
 	 */
-	@Column()
+	@Column({ type: 'varchar' })
 	status: AnchorRequestStatus = AnchorRequestStatus.CREATED;
 
 

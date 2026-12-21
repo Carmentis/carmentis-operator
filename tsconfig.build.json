@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "exclude": ["node_modules",
-    "test", "dist", "code", "orval.config.ts", "**/*spec.ts"]
+    "test", "dist", "code", "orval.config.ts", "vitest.config.ts", "**/*spec.ts"]
 }
