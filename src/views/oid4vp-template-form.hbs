@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Presentation template - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				{{> breadcrumbs section="Verifiers" sectionHref="/admin/oid4vp/profiles" item=profile.name itemBase="/admin/oid4vp/profiles" itemId=profile.id action=(ifThen (eq mode "edit") "Edit template" "New template")}}
+				<div class="page-header">
+					<div>
+						<h2>{{#if (eq mode "edit")}}{{template.name}}{{#unless template.enabled}} <span class="badge">Disabled</span>{{/unless}}{{else}}New presentation template{{/if}}</h2>
+						<p class="page-subtitle">{{#if (eq mode "edit")}}<span class="mono">{{template.templateId}}</span> · asked by {{profile.name}}{{else}}What {{profile.name}} asks the wallets to present.{{/if}}</p>
+					</div>
+					{{#if canTry}}
+					<div class="page-header-actions">
+						<a href="#try" class="btn">Try a presentation</a>
+					</div>
+					{{/if}}
+				</div>
+				{{>flash}}
+
+				{{#if examples}}
+				<section class="detail-section">
+					<h3>Start from</h3>
+					<div class="template-cards">
+						{{#each examples}}
+						<div class="template-card">
+							<h4>{{this.name}}{{#if this.local}} <span class="badge badge-plain">This operator</span>{{/if}}</h4>
+							<p>{{this.description}}</p>
+							<a href="/admin/oid4vp/profiles/{{../profile.id}}/templates/new?example={{this.id}}" class="btn btn-sm">Use it</a>
+						</div>
+						{{/each}}
+					</div>
+				</section>
+				{{/if}}
+
+				<form method="post" id="template-form" class="form-wide" action="{{#if (eq mode "edit")}}/admin/oid4vp/profiles/{{profile.id}}/templates/{{template.id}}{{else}}/admin/oid4vp/profiles/{{profile.id}}/templates{{/if}}">
+					<section class="detail-section">
+						<h3>Template</h3>
+						<div class="action-buttons-inline">
+							<div class="form-group">
+								<label for="templateId">Identifier</label>
+								<input type="text" id="templateId" name="templateId" required pattern="[A-Za-z0-9_.\-]{1,64}" value="{{template.templateId}}" placeholder="e.g. age_over_18">
+							</div>
+							<div class="form-group">
+								<label for="name">Name</label>
+								<input type="text" id="name" name="name" required value="{{template.name}}">
+							</div>
+						</div>
+						<div class="form-group">
+							<label for="description">Description (optional)</label>
+							<input type="text" id="description" name="description" value="{{template.description}}">
+						</div>
+					</section>
+					<section class="detail-section">
+						<h3>Credentials asked</h3>
+						<p class="section-intro">Each credential is an SD-JWT VC of one of the given types (vct). List the claims to disclose, one path per line with dots for nested claims (<code>address.locality</code>), optionally followed by <code>= value</code> to require a value. Without claims, the wallet only proves that the user holds such a credential.</p>
+						<div id="dcql-editor"></div>
+					</section>
+					<details class="detail-section advanced-card">
+						<summary><h3>DCQL query (JSON)</h3></summary>
+						<p class="section-intro">The query sent to the wallets, kept in sync with the form above. Edit it directly for what the form does not cover (credential sets, claim sets), then click “Load the JSON”.</p>
+						<textarea name="dcqlQuery" id="dcqlQuery" rows="16" class="json-editor">{{dcqlJson}}</textarea>
+						<p><button type="button" class="btn btn-sm" id="load-json">Load the JSON</button></p>
+					</details>
+					<div class="form-actions form-actions-sticky">
+						<button type="submit" class="btn btn-primary">{{#if (eq mode "edit")}}Save the changes{{else}}Create the template{{/if}}</button>
+						<a href="/admin/oid4vp/profiles/{{profile.id}}?tab=templates" class="btn btn-ghost">Cancel</a>
+					</div>
+				</form>
+
+				{{#if (eq mode "edit")}}
+				<section class="detail-section" id="try">
+					<h3>Ask for a presentation</h3>
+					<p class="section-intro">Your server creates requests with its API key:</p>
+					<pre>POST /api/v1/oid4vp-profiles/{{profile.slug}}/presentations
+Authorization: Bearer &lt;API key&gt;
+Content-Type: application/json
+
+{{apiExample}}</pre>
+					<p class="section-intro">The answer contains the link (and its QR code) to give to the wallet. Then <code>GET …/presentations/&lt;presentationId&gt;</code> returns the status, the holder key and the claims. Add <code>"expectedHolderKey"</code> (JWK or did:jwk) when you already know the user's key: credentials bound to another key are rejected.</p>
+					{{#if canTry}}
+					<hr>
+					<h4>Try it from here</h4>
+					<p class="section-intro">Creates a real request that you can scan with a wallet, then follows its outcome.</p>
+					<form method="post" action="/admin/oid4vp/profiles/{{profile.id}}/try">
+						<input type="hidden" name="templateId" value="{{template.templateId}}">
+						<input type="hidden" name="templateUuid" value="{{template.id}}">
+						<div class="form-group">
+							<label for="externalReference">Reference</label>
+							<input type="text" id="externalReference" name="externalReference" value="admin-test">
+						</div>
+						<div class="form-group">
+							<label for="expectedHolderKey">Expected holder key (optional)</label>
+							<textarea id="expectedHolderKey" name="expectedHolderKey" rows="3" class="json-editor" placeholder="did:jwk:… or a public JWK"></textarea>
+						</div>
+						<button type="submit" class="btn btn-primary">Create a test request</button>
+					</form>
+					{{else}}
+					<p class="muted">{{#unless template.enabled}}Enable the template{{else}}Enable the verifier{{/unless}} to try it.</p>
+					{{/if}}
+				</section>
+				{{/if}}
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+	<script src="/admin/static/oid4vp.js"></script>
+</body>
+</html>

@@ -3,11 +3,13 @@ import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron';
 import { OperatorConfigService } from '../../config/services/operator-config.service';
 import { Oid4vciOfferService } from './Oid4vciOfferService';
+import { Oid4vpPresentationService } from '../oid4vp/Oid4vpPresentationService';
 
 const JOB_NAME = 'oid4vci-cleanup';
 
 /**
- * Periodically marks expired credential offers, purges their pending claims and deletes expired nonces.
+ * Periodically marks expired credential offers, purges their pending claims and deletes expired nonces;
+ * marks the presentation requests nobody answered as expired, and drops their decryption keys.
  */
 @Injectable()
 export class Oid4vciCleanupService implements OnModuleInit, OnModuleDestroy {
@@ -16,6 +18,7 @@ export class Oid4vciCleanupService implements OnModuleInit, OnModuleDestroy {
 
 	constructor(
 		private readonly offerService: Oid4vciOfferService,
+		private readonly presentationService: Oid4vpPresentationService,
 		private readonly config: OperatorConfigService,
 		private readonly schedulerRegistry: SchedulerRegistry,
 	) {}
@@ -38,6 +41,7 @@ export class Oid4vciCleanupService implements OnModuleInit, OnModuleDestroy {
 		this.running = true;
 		try {
 			await this.offerService.purgeExpired();
+			await this.presentationService.expireOverdue();
 		} catch (e) {
 			this.logger.error(`OID4VCI cleanup failed: ${e instanceof Error ? e.message : e}`);
 		} finally {

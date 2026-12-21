@@ -89,8 +89,8 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3(typescript@5.9.3)
       '@cmts-dev/carmentis-sdk-vc':
-        specifier: ^2.3.0
-        version: 2.3.0(asn1js@4.1.0)(typescript@5.9.3)
+        specifier: ^2.4.0
+        version: 2.4.0(asn1js@4.1.0)(typescript@5.9.3)
       '@digitalbazaar/did-method-jwk':
         specifier: ^2.0.0
         version: 2.0.0
@@ -260,6 +260,9 @@ importers:
       '@nestjs/testing':
         specifier: ^11.1.28
         version: 11.1.28(@nestjs/common@11.1.28(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.28)(@nestjs/platform-express@11.1.28)
+      '@peculiar/x509':
+        specifier: ^2.2.0
+        version: 2.2.0
       '@semantic-release/changelog':
         specifier: ^6.0.3
         version: 6.0.3(semantic-release@25.0.5(supports-color@8.1.1)(typescript@5.9.3))
@@ -481,8 +484,8 @@ packages:
   '@cmts-dev/carmentis-sdk-templating@1.0.3':
     resolution: {integrity: sha512-brd3jbpXr7533D0M2bXe9HYZ78Ld0bUYJdPAksCylzeQivJqY9fAxJ4qtgxy8hJoODGqYpyLkobtQ58o7InLZQ==}
 
-  '@cmts-dev/carmentis-sdk-vc@2.3.0':
-    resolution: {integrity: sha512-gR9IlYHW5gMiYWrNVvRgVRV0A60Uc8fMM/6kCD7gGmXN3eGT0C/cJbuUT+8LE3NfKyp45aQNhClwv1XZqv/OLA==}
+  '@cmts-dev/carmentis-sdk-vc@2.4.0':
+    resolution: {integrity: sha512-VqsIZ2iRguTfNh0GZhalocWq8r7LvaNAB1BRvf1iaXwzVpxeu0GB+k6BMUh0rA119yGp///JWyQkeaY3iYz0IA==}
     engines: {node: '>=20.19'}
 
   '@colors/colors@1.5.0':
@@ -5978,7 +5981,7 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@cmts-dev/carmentis-sdk-vc@2.3.0(asn1js@4.1.0)(typescript@5.9.3)':
+  '@cmts-dev/carmentis-sdk-vc@2.4.0(asn1js@4.1.0)(typescript@5.9.3)':
     dependencies:
       '@cmts-dev/carmentis-sdk-core': 1.23.0(typescript@5.9.3)
       '@noble/curves': 2.5.0

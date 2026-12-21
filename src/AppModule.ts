@@ -95,6 +95,12 @@ import { Oid4vciCleanupService } from './services/oid4vci/Oid4vciCleanupService'
 import { Oid4vciWellKnownController } from './controllers/oid4vci/Oid4vciWellKnownController';
 import { Oid4vciProtocolController } from './controllers/oid4vci/Oid4vciProtocolController';
 import { Oid4vciApiController } from './controllers/Oid4vciApiController';
+import { Oid4vpApiController } from './controllers/Oid4vpApiController';
+import { Oid4vpProtocolController } from './controllers/oid4vp/Oid4vpProtocolController';
+import { Oid4vpProfileService } from './services/oid4vp/Oid4vpProfileService';
+import { Oid4vpTrustService } from './services/oid4vp/Oid4vpTrustService';
+import { Oid4vpPresentationService } from './services/oid4vp/Oid4vpPresentationService';
+import { OperatorAdminUiOid4vpController } from './controllers/operator-admin-ui/OperatorAdminUiOid4vpController';
 import { OperatorAdminUiKeyController } from './controllers/operator-admin-ui/OperatorAdminUiKeyController';
 import { OperatorAdminUiOid4vciController } from './controllers/operator-admin-ui/OperatorAdminUiOid4vciController';
 
@@ -174,6 +180,9 @@ import { OperatorAdminUiOid4vciController } from './controllers/operator-admin-u
 		Oid4vciIssuanceService,
 		Oid4vciIssuedCredentialService,
 		Oid4vciCleanupService,
+		Oid4vpProfileService,
+		Oid4vpTrustService,
+		Oid4vpPresentationService,
 
 		// pipes
 		WalletByIdPipe,
@@ -207,6 +216,7 @@ import { OperatorAdminUiOid4vciController } from './controllers/operator-admin-u
 		OperatorAdminUiDashboardController,
 		OperatorAdminUiKeyController,
 		OperatorAdminUiOid4vciController,
+		OperatorAdminUiOid4vpController,
 
 		// additional controllers
 		ChainController,
@@ -226,6 +236,8 @@ import { OperatorAdminUiOid4vciController } from './controllers/operator-admin-u
 		Oid4vciApiController,
 		Oid4vciWellKnownController,
 		Oid4vciProtocolController,
+		Oid4vpApiController,
+		Oid4vpProtocolController,
 	]
 })
 export class AppModule implements NestModule, OnApplicationBootstrap {

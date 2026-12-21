@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Not, Repository } from 'typeorm';
 import { WalletEntity } from '../entities/WalletEntity';
 import { Oid4vciProfileEntity } from '../entities/Oid4vciProfileEntity';
+import { Oid4vpProfileEntity } from '../entities/Oid4vpProfileEntity';
 import { ApplicationEntity } from '../entities/ApplicationEntity';
 import { OrganizationEntity } from '../entities/OrganizationEntity';
 import { ApiKeyEntity } from '../entities/ApiKeyEntity';
@@ -477,14 +478,15 @@ export class WalletService {
 		}
 		// a KMS wallet is destroyed on the KMS first: if the KMS refuses, nothing is deleted locally.
 		// A wallet given by the KMS administrator (no admin key) is only removed locally.
-		// A key shared with another wallet or with an OpenID4VCI issuer is kept.
+		// A key shared with another wallet, an OpenID4VCI issuer or an OpenID4VP verifier is kept.
 		const privateKeyEntity = await this.getPrivateKeyEntityOfWallet(id);
 		const key = privateKeyEntity.privateKey;
-		const [otherWallets, issuers] = await Promise.all([
+		const [otherWallets, issuers, verifiers] = await Promise.all([
 			this.repo.count({ where: { privateKey: { id: privateKeyEntity.id }, id: Not(id) } }),
 			Oid4vciProfileEntity.count({ where: { privateKeyId: privateKeyEntity.id } }),
+			Oid4vpProfileEntity.count({ where: { privateKeyId: privateKeyEntity.id } }),
 		]);
-		const keyIsShared = otherWallets > 0 || issuers > 0;
+		const keyIsShared = otherWallets > 0 || issuers > 0 || verifiers > 0;
 		if (!keyIsShared && key.keyType === PrivateKeyObjectType.KMS && key.adminKey) {
 			await this.kmsService.deleteWallet(key);
 		}

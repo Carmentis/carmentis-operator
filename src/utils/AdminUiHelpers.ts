@@ -101,6 +101,14 @@ export function registerAdminUiHelpers(hbs: HbsLike) {
 		const many = typeof plural === 'string' ? plural : `${singular}s`;
 		return `${n} ${n === 1 ? singular : many}`;
 	});
+	/** "1 issuer, 2 verifiers, 1 wallet": what uses a key, without the empty kinds. */
+	hbs.registerHelper('usageSummary', (issuers: unknown, verifiers: unknown, wallets: unknown) => {
+		const parts: [unknown, string][] = [[issuers, 'issuer'], [verifiers, 'verifier'], [wallets, 'wallet']];
+		return parts
+			.filter(([count]) => Number(count ?? 0) > 0)
+			.map(([count, name]) => `${Number(count)} ${Number(count) === 1 ? name : `${name}s`}`)
+			.join(', ');
+	});
 	/** "21 Dec 2026, 12:23"; an em dash when the date is missing. */
 	hbs.registerHelper('formatDate', (value: unknown) => {
 		const date = toDate(value);

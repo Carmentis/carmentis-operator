@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Verifiers - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				<div class="page-header">
+					<div>
+						<h2>Verifiers</h2>
+						<p class="page-subtitle">
+							Each verifier asks wallets to present SD-JWT credentials with OpenID4VP (HAIP profile) and checks them.
+							Your server creates the requests with an API key, then reads the outcome and the disclosed claims.
+						</p>
+					</div>
+					<div class="page-header-actions">
+						{{#if available}}
+						<a href="/admin/oid4vp/profiles/new" class="btn btn-primary">New verifier</a>
+						{{else}}
+						<span class="btn btn-primary" aria-disabled="true">New verifier</span>
+						{{/if}}
+					</div>
+				</div>
+				{{>oid4vciUnavailable feature="Credential verification"}}
+				{{>flash}}
+
+				{{#if showSteps}}
+				<h3 class="section-title">Set up verification</h3>
+				<ol class="steps">
+					{{#each steps}}
+					<li class="step {{#if this.done}}done{{/if}} {{#if this.current}}current{{/if}}">
+						<div>
+							<span class="step-title">{{this.title}}</span>
+							<span class="step-text">{{this.text}}</span>
+							{{#if this.current}}{{#if this.href}}<a href="{{this.href}}" class="step-action">{{this.action}} &rarr;</a>{{/if}}{{/if}}
+						</div>
+					</li>
+					{{/each}}
+				</ol>
+				{{/if}}
+
+				{{#if profiles.length}}
+				<div class="table-wrap">
+					<table>
+						<thead>
+						<tr>
+							<th>Verifier</th>
+							<th>Trusts</th>
+							<th>Templates</th>
+							<th>Presentations</th>
+							<th>Status</th>
+							<th><span class="sr-only">Actions</span></th>
+						</tr>
+						</thead>
+						<tbody>
+						{{#each profiles}}
+						<tr>
+							<td>
+								<div class="cell-identity">
+									{{seal this.thumbprint}}
+									<div>
+										<a href="/admin/oid4vp/profiles/{{this.id}}" class="cell-title">{{this.name}}</a>
+										<span class="cell-sub">{{this.slug}}</span>
+									</div>
+								</div>
+							</td>
+							<td>{{#if (eq this.trustSummary "Nobody yet")}}<span class="badge badge-warning">Nobody yet</span>{{else}}{{this.trustSummary}}{{/if}}</td>
+							<td>{{#if this.templateCount}}{{this.templateCount}}{{else}}<span class="muted">None</span>{{/if}}</td>
+							<td>{{this.presentationCount}}{{#if this.presentationCount}} <span class="muted small">({{this.acceptedCount}} accepted)</span>{{/if}}</td>
+							<td>{{#if this.enabled}}<span class="badge badge-success">Active</span>{{else}}<span class="badge">Disabled</span>{{/if}}</td>
+							<td class="actions"><a href="/admin/oid4vp/profiles/{{this.id}}" class="btn btn-sm">Open</a></td>
+						</tr>
+						{{/each}}
+						</tbody>
+					</table>
+				</div>
+				{{else}}
+				<div class="empty-state">
+					<h3>No verifier yet</h3>
+					<p>A verifier has its own certificate, shown to the user by the wallet, the issuers it trusts and the credentials it asks for.</p>
+					{{#if available}}<a href="/admin/oid4vp/profiles/new" class="btn btn-primary">Create a verifier</a>{{/if}}
+				</div>
+				{{/if}}
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+</body>
+</html>

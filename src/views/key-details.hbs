@@ -54,8 +54,8 @@
 					<div class="identity-strip-item">
 						<span class="identity-strip-label">Used by</span>
 						<span class="identity-strip-value">
-							{{#if (or usages.wallets.length usages.profiles.length)}}
-							{{#if usages.profiles.length}}{{plural usages.profiles.length "issuer"}}{{/if}}{{#if (and usages.profiles.length usages.wallets.length)}}, {{/if}}{{#if usages.wallets.length}}{{plural usages.wallets.length "wallet"}}{{/if}}
+							{{#if (or usages.wallets.length usages.profiles.length usages.verifiers.length)}}
+							{{usageSummary usages.profiles.length usages.verifiers.length usages.wallets.length}}
 							{{else}}Nothing yet{{/if}}
 						</span>
 					</div>
@@ -83,7 +83,7 @@
 								{{#if this.expired}}<span class="badge badge-danger">Expired</span>{{else}}{{#if this.expiringSoon}}<span class="badge badge-warning">Expires soon</span>{{/if}}{{/if}}
 							</td>
 							<td>{{#if (eq this.source "self-signed")}}Self-signed{{else}}Imported{{/if}}</td>
-							<td>{{#if this.usedBy}}{{plural this.usedBy "issuer"}}{{else}}<span class="muted">Not used</span>{{/if}}</td>
+							<td>{{#if this.usedBy}}{{plural this.usedBy "profile"}}{{else}}<span class="muted">Not used</span>{{/if}}</td>
 							<td class="actions">
 								<a href="/admin/keys/{{../key.id}}/certificates/{{this.id}}/pem" class="btn btn-sm">Download PEM</a>
 								<details class="menu">
@@ -171,17 +171,20 @@
 				<div class="grid-2">
 					<section class="detail-section">
 						<h3>Used by</h3>
-						{{#if (or usages.wallets.length usages.profiles.length)}}
+						{{#if (or usages.wallets.length usages.profiles.length usages.verifiers.length)}}
 						<ul class="link-list">
 							{{#each usages.profiles}}
 							<li><a href="/admin/oid4vci/profiles/{{this.id}}">{{this.name}}</a> <span class="muted">Issuer · {{this.slug}}</span></li>
+							{{/each}}
+							{{#each usages.verifiers}}
+							<li><a href="/admin/oid4vp/profiles/{{this.id}}">{{this.name}}</a> <span class="muted">Verifier · {{this.slug}}</span></li>
 							{{/each}}
 							{{#each usages.wallets}}
 							<li><a href="/admin/wallets/{{this.id}}">{{this.name}}</a> <span class="muted">Wallet</span></li>
 							{{/each}}
 						</ul>
 						{{else}}
-						<p class="muted">Not used yet. Select this key when you create an issuer or a wallet.</p>
+						<p class="muted">Not used yet. Select this key when you create an issuer, a verifier or a wallet.</p>
 						{{/if}}
 					</section>
 

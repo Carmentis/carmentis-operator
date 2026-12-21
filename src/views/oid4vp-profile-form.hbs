@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Verifier - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				{{#if (eq mode "edit")}}
+				{{> breadcrumbs section="Verifiers" sectionHref="/admin/oid4vp/profiles" item=profile.name itemBase="/admin/oid4vp/profiles" itemId=profile.id action="Edit"}}
+				<h2>Edit {{profile.name}}</h2>
+				{{else}}
+				{{> breadcrumbs section="Verifiers" sectionHref="/admin/oid4vp/profiles" item="New verifier"}}
+				<h2>New verifier</h2>
+				{{/if}}
+				{{>oid4vciUnavailable feature="Credential verification"}}
+				{{>flash}}
+
+				{{#unless keys.length}}
+				<div class="note note-warning" style="margin-bottom: 20px;">
+					<div class="note-icon">!</div>
+					<div class="note-content">
+						<strong>No key with a valid certificate</strong>
+						<p>HAIP wallets only answer verifiers identified by an X.509 certificate. {{#if hasKeys}}Add a certificate to one of your <a href="/admin/keys">keys</a>{{else}}<a href="/admin/keys/new">Create a key</a> (ES256 is understood by every wallet), then add it a certificate{{/if}}.</p>
+					</div>
+				</div>
+				{{/unless}}
+
+				<form method="post" action="{{#if (eq mode "edit")}}/admin/oid4vp/profiles/{{profile.id}}{{else}}/admin/oid4vp/profiles{{/if}}">
+					<section class="detail-section">
+						<h3>Identity</h3>
+						<div class="form-group">
+							<label for="name">Name (admin)</label>
+							<input type="text" id="name" name="name" required value="{{profile.name}}">
+						</div>
+						<div class="form-group">
+							<label for="slug">Identifier</label>
+							{{#if (eq mode "edit")}}
+							<input type="text" id="slug" value="{{profile.slug}}" disabled>
+							<p class="schema-field-description">The identifier is part of the API and wallet URLs: it cannot change.</p>
+							{{else}}
+							<input type="text" id="slug" name="slug" required pattern="[a-z0-9][a-z0-9-]{0,62}" placeholder="e.g. onboarding">
+							<p class="schema-field-description">Lowercase letters, digits and "-". The verifier answers at <code>&lt;public URL&gt;/oid4vp/&lt;identifier&gt;</code>; it cannot change afterwards.</p>
+							{{/if}}
+						</div>
+						<h4>Display in wallets</h4>
+						<p class="schema-field-description">Wallets show this name to the user when asking for consent, next to the identity of the certificate.</p>
+						<div class="action-buttons-inline">
+							<div class="form-group"><label for="displayName">Name</label><input type="text" id="displayName" name="displayName" required value="{{profile.display.name}}"></div>
+							<div class="form-group"><label for="logoUri">Logo URL (https, optional)</label><input type="text" id="logoUri" name="logoUri" value="{{profile.display.logoUri}}"></div>
+						</div>
+					</section>
+
+					<section class="detail-section">
+						<h3>Signature</h3>
+						<p class="section-intro">Requests are signed with this key and carry its certificate: the wallet identifies the verifier by the hash of the certificate (<code>x509_hash</code>).</p>
+						<div class="form-group">
+							<label for="privateKeyId">Key</label>
+							<select id="privateKeyId" name="privateKeyId" required>
+								{{#each keys}}
+								<option value="{{this.id}}" {{#if (eq this.id ../profile.privateKeyId)}}selected{{/if}}>{{this.label}}</option>
+								{{/each}}
+							</select>
+						</div>
+						<div class="form-group">
+							<label for="certificateId">Certificate</label>
+							<select id="certificateId" name="certificateId" required>
+								<option value="">Choose a certificate</option>
+								{{#each keys}}{{#each this.certificates}}
+								<option value="{{this.id}}" data-key="{{../id}}" {{#if (eq this.id ../../profile.certificateId)}}selected{{/if}}>{{this.label}}</option>
+								{{/each}}{{/each}}
+							</select>
+							<p class="schema-field-description">Only valid certificates of the selected key are listed. Certificates are managed on the <a href="/admin/keys">Keys</a> page.</p>
+						</div>
+					</section>
+
+					<section class="detail-section">
+						<h3>Requests</h3>
+						<div class="form-group">
+							<label for="requestScheme">Request link scheme</label>
+							<select id="requestScheme" name="requestScheme">
+								{{#each requestSchemes}}
+								<option value="{{this}}" {{#if (eq this ../profile.requestScheme)}}selected{{/if}}>{{this}}://</option>
+								{{/each}}
+							</select>
+							<p class="schema-field-description"><code>openid4vp://</code> is understood by every wallet; <code>haip-vp://</code> only by HAIP wallets.</p>
+						</div>
+						<div class="form-group">
+							<label for="requestTtlSeconds">Request validity (seconds)</label>
+							<input type="number" id="requestTtlSeconds" name="requestTtlSeconds" min="30" max="86400" required value="{{profile.requestTtlSeconds}}">
+							<p class="schema-field-description">How long the user has to answer. Your server can ask for another duration per request.</p>
+						</div>
+						<div class="form-group">
+							<label for="allowedRedirectUris">Allowed redirect URIs</label>
+							<textarea id="allowedRedirectUris" name="allowedRedirectUris" rows="3" placeholder="https://app.example.com/callback">{{profile.allowedRedirectUrisText}}</textarea>
+							<p class="schema-field-description">One per line. When the user presents from the wallet on the same device, the wallet can send them back to one of these addresses. A URI ending with <code>/</code> allows every address below it.</p>
+						</div>
+					</section>
+
+					<section class="detail-section">
+						<h3>Credential status</h3>
+						<p class="section-intro">Revoked credentials are always refused. Choose what to do in the other cases.</p>
+						<div class="form-group">
+							<label><input type="checkbox" name="rejectSuspended" {{#if profile.rejectSuspended}}checked{{/if}}> Refuse suspended credentials</label>
+						</div>
+						<div class="form-group">
+							<label><input type="checkbox" name="rejectUnavailableStatus" {{#if profile.rejectUnavailableStatus}}checked{{/if}}> Refuse a credential whose status list cannot be read</label>
+							<p class="schema-field-description">Unchecked, a presentation is accepted when the status list of the issuer is unreachable.</p>
+						</div>
+					</section>
+
+					<button type="submit" class="btn btn-primary" {{#unless keys.length}}disabled{{/unless}}>{{#if (eq mode "edit")}}Save{{else}}Create{{/if}}</button>
+					<a href="/admin/oid4vp/profiles{{#if profile.id}}/{{profile.id}}?tab=settings{{/if}}" class="btn btn-secondary">Cancel</a>
+				</form>
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+	<script src="/admin/static/oid4vp.js"></script>
+</body>
+</html>

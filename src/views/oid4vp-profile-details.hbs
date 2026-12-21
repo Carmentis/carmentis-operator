@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>{{profile.name}} - Verifiers - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				{{> breadcrumbs section="Verifiers" sectionHref="/admin/oid4vp/profiles" item=profile.name}}
+				<div class="page-header">
+					<div class="page-header-main">
+						{{seal verifierKey.thumbprint "lg"}}
+						<div>
+							<h2>
+								{{profile.name}}
+								{{#if profile.enabled}}<span class="badge badge-success">Active</span>{{else}}<span class="badge">Disabled</span>{{/if}}
+							</h2>
+							<p class="page-subtitle">{{#if clientId}}{{idChip clientId 30 8}}{{else}}Verifier identity unavailable{{/if}}</p>
+						</div>
+					</div>
+					<div class="page-header-actions">
+						{{#if enabledTemplates.length}}
+						<a href="/admin/oid4vp/profiles/{{profile.id}}/templates/{{enabledTemplates.[0].id}}/edit#try" class="btn btn-primary">Try a presentation</a>
+						{{else}}
+						<a href="/admin/oid4vp/profiles/{{profile.id}}?tab=templates#new-template" class="btn btn-primary">New template</a>
+						{{/if}}
+						<details class="menu">
+							<summary class="btn menu-trigger" aria-label="More actions">&middot;&middot;&middot;</summary>
+							<div class="menu-panel">
+								<a href="/admin/oid4vp/profiles/{{profile.id}}/edit" class="menu-item">Edit the verifier</a>
+								<a href="/admin/oid4vp/profiles/{{profile.id}}?tab=templates#new-template" class="menu-item">New template</a>
+								<a href="/admin/keys/{{profile.privateKeyId}}" class="menu-item">Open the signing key</a>
+								<div class="menu-separator"></div>
+								<form method="post" action="/admin/oid4vp/profiles/{{profile.id}}/toggle">
+									<button type="submit" class="menu-item {{#if profile.enabled}}menu-item-danger{{/if}}">{{#if profile.enabled}}Disable the verifier{{else}}Enable the verifier{{/if}}</button>
+								</form>
+							</div>
+						</details>
+					</div>
+				</div>
+				{{>oid4vciUnavailable feature="Credential verification"}}
+				{{>flash}}
+				{{#if certificate}}{{#if certificate.expired}}
+				<div class="note note-danger"><div class="note-icon" aria-hidden="true">!</div><div class="note-content"><strong>The certificate has expired</strong><p>Wallets refuse the requests of this verifier. Add a new certificate on the <a href="/admin/keys/{{profile.privateKeyId}}#add-certificate">signing key</a>, then select it in the <a href="/admin/oid4vp/profiles/{{profile.id}}/edit">verifier settings</a>.</p></div></div>
+				{{else}}{{#if certificate.expiringSoon}}
+				<div class="note note-warning"><div class="note-icon" aria-hidden="true">!</div><div class="note-content"><strong>The certificate expires on {{formatDay certificate.notAfter}}</strong><p>Add a new certificate on the <a href="/admin/keys/{{profile.privateKeyId}}#add-certificate">signing key</a> and select it in the <a href="/admin/oid4vp/profiles/{{profile.id}}/edit">verifier settings</a> before that date.</p></div></div>
+				{{/if}}{{/if}}{{/if}}
+				{{#if (eq trustSummary "Nobody yet")}}
+				<div class="note note-warning"><div class="note-icon" aria-hidden="true">!</div><div class="note-content"><strong>This verifier trusts no issuer yet</strong><p>Every presentation will be rejected. Choose the trusted issuers in the <a href="/admin/oid4vp/profiles/{{profile.id}}?tab=trust">Trust</a> tab.</p></div></div>
+				{{/if}}
+
+				<div class="identity-strip">
+					<div class="identity-strip-item">
+						<span class="identity-strip-label">Signing key</span>
+						<span class="identity-strip-value"><a href="/admin/keys/{{profile.privateKeyId}}">{{#if verifierKey.label}}{{verifierKey.label}}{{else}}Unnamed key{{/if}}</a> <span class="muted">{{verifierKey.alg}}</span></span>
+					</div>
+					<div class="identity-strip-item">
+						<span class="identity-strip-label">Certificate</span>
+						<span class="identity-strip-value">{{#if certificate}}{{certificate.subject}}, until {{formatDay certificate.notAfter}}{{else}}<a href="/admin/oid4vp/profiles/{{profile.id}}/edit">Select a certificate</a>{{/if}}</span>
+					</div>
+					<div class="identity-strip-item">
+						<span class="identity-strip-label">Trusts</span>
+						<span class="identity-strip-value"><a href="/admin/oid4vp/profiles/{{profile.id}}?tab=trust">{{trustSummary}}</a></span>
+					</div>
+					<div class="identity-strip-item">
+						<span class="identity-strip-label">Presentation API</span>
+						<span class="identity-strip-value">{{idChip (concat "POST " apiPath) 40 4}}</span>
+					</div>
+				</div>
+
+				<nav class="tabs" aria-label="Verifier sections">
+					{{#each tabs}}
+					<a href="/admin/oid4vp/profiles/{{../profile.id}}?tab={{this.name}}" class="{{#if this.active}}active{{/if}}" {{#if this.active}}aria-current="page"{{/if}}>
+						{{capitalize this.name}}{{#if (isNumber this.count)}} <span class="tab-count">{{this.count}}</span>{{/if}}
+					</a>
+					{{/each}}
+				</nav>
+
+				{{#if (eq tab "presentations")}}
+				<form method="get" action="/admin/oid4vp/profiles/{{profile.id}}" class="filters" role="search">
+					<input type="hidden" name="tab" value="presentations">
+					<div class="form-group">
+						<label for="externalReference" class="form-label">Reference</label>
+						<input type="search" id="externalReference" name="externalReference" value="{{filters.externalReference}}" placeholder="e.g. customer-42">
+					</div>
+					<div class="form-group">
+						<label for="status" class="form-label">Status</label>
+						<select id="status" name="status">
+							<option value="">Any status</option>
+							{{#each statuses}}<option value="{{this}}" {{#if (eq this ../filters.status)}}selected{{/if}}>{{capitalize this}}</option>{{/each}}
+						</select>
+					</div>
+					<button type="submit" class="btn">Filter</button>
+					{{#if hasFilters}}<a href="/admin/oid4vp/profiles/{{profile.id}}?tab=presentations" class="btn btn-ghost">Clear</a>{{/if}}
+				</form>
+				<p class="section-intro small">{{plural presentationTotal "presentation"}}{{#if (gt presentationTotal 200)}}, the 200 most recent are shown{{/if}}. They are kept until you delete them; the disclosed claims are stored encrypted.</p>
+				{{#if presentations.length}}
+				<div class="table-wrap">
+					<table>
+						<thead><tr><th>Created</th><th>Template</th><th>Reference</th><th>Holder key</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+						<tbody>
+						{{#each presentations}}
+						<tr>
+							<td><a href="/admin/oid4vp/profiles/{{../profile.id}}/presentations/{{this.presentationId}}" class="cell-title">{{formatDate this.createdAt}}</a><span class="cell-sub">{{idChip this.presentationId 8 4}}</span></td>
+							<td>{{#if this.templateId}}<span class="mono">{{this.templateId}}</span>{{else}}<span class="muted">DCQL query</span>{{/if}}</td>
+							<td>{{#if this.externalReference}}{{this.externalReference}}{{else}}<span class="muted">—</span>{{/if}}</td>
+							<td>{{#if this.holder}}{{idChip this.holder.thumbprint 8 4}}{{else}}<span class="muted">—</span>{{/if}}</td>
+							<td>{{>oid4vpStatus this}}</td>
+							<td class="actions">
+								<a href="/admin/oid4vp/profiles/{{../profile.id}}/presentations/{{this.presentationId}}" class="btn btn-sm">Open</a>
+								<details class="menu">
+									<summary class="btn btn-sm menu-trigger" aria-label="More actions">&middot;&middot;&middot;</summary>
+									<div class="menu-panel">
+										<form method="post" action="/admin/oid4vp/profiles/{{../profile.id}}/presentations/{{this.presentationId}}/delete">
+											<input type="hidden" name="returnQuery" value="{{../returnQuery}}">
+											<button type="submit" class="menu-item menu-item-danger" data-confirm="Delete this presentation and its claims?">Delete</button>
+										</form>
+									</div>
+								</details>
+							</td>
+						</tr>
+						{{/each}}
+						</tbody>
+					</table>
+				</div>
+				{{else}}
+				<div class="empty-state">
+					{{#if hasFilters}}
+					<h3>No presentation matches these filters</h3>
+					<a href="/admin/oid4vp/profiles/{{profile.id}}?tab=presentations" class="btn">Clear the filters</a>
+					{{else}}
+					<h3>No presentation yet</h3>
+					<p>Requests are created by your server with <code>POST {{apiPath}}</code>, or from a template page with “Try a presentation”.</p>
+					<a href="/swagger" class="btn">Open the API reference</a>
+					{{/if}}
+				</div>
+				{{/if}}
+				{{/if}}
+
+				{{#if (eq tab "templates")}}
+				{{#if templates.length}}
+				<div class="table-wrap">
+					<table>
+						<thead><tr><th>Template</th><th>Credentials asked</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+						<tbody>
+						{{#each templates}}
+						<tr>
+							<td>
+								<a href="/admin/oid4vp/profiles/{{../profile.id}}/templates/{{this.id}}/edit" class="cell-title">{{this.name}}</a>
+								<span class="cell-sub mono">{{this.templateId}}</span>
+							</td>
+							<td>{{this.credentialCount}}</td>
+							<td>{{#if this.enabled}}<span class="badge badge-success">Enabled</span>{{else}}<span class="badge">Disabled</span>{{/if}}</td>
+							<td class="actions">
+								<a href="/admin/oid4vp/profiles/{{../profile.id}}/templates/{{this.id}}/edit" class="btn btn-sm">Edit</a>
+								<details class="menu">
+									<summary class="btn btn-sm menu-trigger" aria-label="More actions">&middot;&middot;&middot;</summary>
+									<div class="menu-panel">
+										<form method="post" action="/admin/oid4vp/profiles/{{../profile.id}}/templates/{{this.id}}/toggle">
+											<button type="submit" class="menu-item">{{#if this.enabled}}Disable{{else}}Enable{{/if}}</button>
+										</form>
+										<div class="menu-separator"></div>
+										<form method="post" action="/admin/oid4vp/profiles/{{../profile.id}}/templates/{{this.id}}/delete">
+											<button type="submit" class="menu-item menu-item-danger" data-confirm="Delete this template? Past presentations are kept.">Delete</button>
+										</form>
+									</div>
+								</details>
+							</td>
+						</tr>
+						{{/each}}
+						</tbody>
+					</table>
+				</div>
+				{{/if}}
+				<section class="detail-section" id="new-template">
+					<h3>{{#if templates.length}}New template{{else}}Declare what you ask for{{/if}}</h3>
+					<p class="section-intro">A template is a named DCQL query: the credentials and claims a wallet must present. Your server refers to it by its identifier, or sends its own DCQL query.</p>
+					<p><a href="/admin/oid4vp/profiles/{{profile.id}}/templates/new" class="btn">Choose a starting point</a></p>
+				</section>
+				{{/if}}
+
+				{{#if (eq tab "trust")}}
+				<p class="section-intro">A presentation is accepted when its credentials come from an issuer matching <strong>at least one</strong> of the rules below.</p>
+				<form method="post" action="/admin/oid4vp/profiles/{{profile.id}}/trust">
+					<section class="detail-section">
+						<h3>General rules</h3>
+						<div class="form-group">
+							<label><input type="checkbox" name="trustAnyIssuer" {{#if profile.trustAnyIssuer}}checked{{/if}}> Trust any issuer</label>
+							<p class="schema-field-description">Every credential with a valid signature is accepted, whoever signed it. Use it for tests, or when your server checks the issuer itself (it is returned with the claims).</p>
+						</div>
+						<h4>Issuers of this operator</h4>
+						{{#if localIssuers.length}}
+						{{#each localIssuers}}
+						<div class="form-group">
+							<label><input type="checkbox" name="trustedLocalIssuerIds" value="{{this.id}}" {{#if this.trusted}}checked{{/if}}> {{this.name}} <span class="muted small mono">{{this.slug}}</span></label>
+						</div>
+						{{/each}}
+						{{else}}
+						<p class="muted">This operator has no issuer. <a href="/admin/oid4vci/profiles">Issuers</a> you create here can be trusted with one click.</p>
+						{{/if}}
+						<button type="submit" class="btn btn-primary">Save</button>
+					</section>
+				</form>
+
+				<section class="detail-section">
+					<h3>Trusted issuers</h3>
+					<p class="section-intro">Issuers identified by their address (<code>iss</code>). Without pinning, the key is checked against the issuer metadata (<code>/.well-known/jwt-vc-issuer</code>) or the did:jwk.</p>
+					{{#if trustedIssuers.length}}
+					<table>
+						<thead><tr><th>Issuer</th><th>Pinned</th><th>Added</th><th><span class="sr-only">Actions</span></th></tr></thead>
+						<tbody>
+						{{#each trustedIssuers}}
+						<tr>
+							<td>{{#if this.label}}<span class="cell-title">{{this.label}}</span>{{/if}}<span class="cell-sub">{{idChip this.issuer 36 10}}</span></td>
+							<td>{{#if this.pinned}}<span class="badge badge-plain">{{capitalize this.pinned}}</span>{{else}}<span class="muted">No</span>{{/if}}</td>
+							<td>{{formatDay this.createdAt}}</td>
+							<td class="actions">
+								<form method="post" action="/admin/oid4vp/profiles/{{../profile.id}}/trust/issuers/{{this.id}}/delete">
+									<button type="submit" class="btn btn-sm btn-ghost" data-confirm="Stop trusting this issuer?">Remove</button>
+								</form>
+							</td>
+						</tr>
+						{{/each}}
+						</tbody>
+					</table>
+					{{/if}}
+					<details class="advanced-card" {{#unless trustedIssuers.length}}open{{/unless}}>
+						<summary><h4>Add an issuer</h4></summary>
+						<form method="post" action="/admin/oid4vp/profiles/{{profile.id}}/trust/issuers" id="trusted-issuer-form">
+							<div class="form-group">
+								<label for="issuer">Issuer identifier</label>
+								<input type="text" id="issuer" name="issuer" required placeholder="https://issuer.example.com or did:jwk:…">
+							</div>
+							<div class="form-group">
+								<label for="issuerLabel">Label (optional)</label>
+								<input type="text" id="issuerLabel" name="label">
+							</div>
+							<div class="form-group">
+								<label for="pinning">Pinning</label>
+								<select id="pinning" name="pinning">
+									<option value="">None: use the published keys</option>
+									<option value="key">A public key (JWK or did:jwk)</option>
+									<option value="certificate">A certificate (PEM)</option>
+								</select>
+							</div>
+							<div class="form-group" data-pinning="key" hidden>
+								<label for="pinnedKey">Public key</label>
+								<textarea id="pinnedKey" name="pinnedKey" rows="4" class="json-editor" placeholder='{"kty":"EC","crv":"P-256","x":"…","y":"…"}'></textarea>
+							</div>
+							<div class="form-group" data-pinning="certificate" hidden>
+								<label for="pinnedCertificatePem">Certificate</label>
+								<textarea id="pinnedCertificatePem" name="pinnedCertificatePem" rows="6" class="json-editor" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+								<p class="schema-field-description">The issuer certificate, or one of its authorities: the credential chain must lead to it.</p>
+							</div>
+							<button type="submit" class="btn">Add the issuer</button>
+						</form>
+					</details>
+				</section>
+
+				<section class="detail-section">
+					<h3>Trusted certification authorities</h3>
+					<p class="section-intro">Credentials signed with a certificate (x5c) issued by one of these root or intermediate authorities are accepted, when the certificate names the issuer (DNS name or URI).</p>
+					{{#if trustedCas.length}}
+					<table>
+						<thead><tr><th>Authority</th><th>Valid until</th><th>Fingerprint</th><th><span class="sr-only">Actions</span></th></tr></thead>
+						<tbody>
+						{{#each trustedCas}}
+						<tr>
+							<td>{{#if this.label}}<span class="cell-title">{{this.label}}</span>{{/if}}<span class="cell-sub">{{this.subject}}</span></td>
+							<td>{{formatDay this.notAfter}}{{#if this.expired}} <span class="badge badge-danger">Expired</span>{{/if}}</td>
+							<td>{{idChip this.sha256Fingerprint 8 4}}</td>
+							<td class="actions">
+								<form method="post" action="/admin/oid4vp/profiles/{{../profile.id}}/trust/cas/{{this.id}}/delete">
+									<button type="submit" class="btn btn-sm btn-ghost" data-confirm="Stop trusting this authority?">Remove</button>
+								</form>
+							</td>
+						</tr>
+						{{/each}}
+						</tbody>
+					</table>
+					{{/if}}
+					<details class="advanced-card" {{#unless trustedCas.length}}open{{/unless}}>
+						<summary><h4>Add authorities</h4></summary>
+						<form method="post" action="/admin/oid4vp/profiles/{{profile.id}}/trust/cas">
+							<div class="form-group">
+								<label for="pem">Certificates (PEM)</label>
+								<textarea id="pem" name="pem" rows="6" class="json-editor" required placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+								<p class="schema-field-description">One or several CA certificates: each one becomes a trust anchor.</p>
+							</div>
+							<div class="form-group">
+								<label for="caLabel">Label (optional)</label>
+								<input type="text" id="caLabel" name="label">
+							</div>
+							<button type="submit" class="btn">Add</button>
+						</form>
+					</details>
+				</section>
+				{{/if}}
+
+				{{#if (eq tab "settings")}}
+				<div class="grid-2">
+					<section class="detail-section">
+						<div class="section-header">
+							<h3>Requests</h3>
+							<a href="/admin/oid4vp/profiles/{{profile.id}}/edit" class="btn btn-sm">Edit</a>
+						</div>
+						<dl class="detail-list">
+							<dt>Identifier</dt><dd class="mono">{{profile.slug}}</dd>
+							<dt>Name in wallets</dt><dd>{{profile.display.name}}</dd>
+							<dt>Request link scheme</dt><dd class="mono">{{profile.requestScheme}}://</dd>
+							<dt>Request validity</dt><dd>{{profile.requestTtlSeconds}} seconds by default</dd>
+							<dt>Redirect URIs</dt><dd>{{#if profile.allowedRedirectUris.length}}{{#each profile.allowedRedirectUris}}<span class="mono">{{this}}</span><br>{{/each}}{{else}}<span class="muted">None</span>{{/if}}</dd>
+						</dl>
+					</section>
+					<section class="detail-section">
+						<div class="section-header">
+							<h3>Checks</h3>
+							<a href="/admin/oid4vp/profiles/{{profile.id}}/edit" class="btn btn-sm">Edit</a>
+						</div>
+						<dl class="detail-list">
+							<dt>Format</dt><dd>SD-JWT VC, bound to the holder key</dd>
+							<dt>Revoked credentials</dt><dd>Refused</dd>
+							<dt>Suspended credentials</dt><dd>{{#if profile.rejectSuspended}}Refused{{else}}Accepted{{/if}}</dd>
+							<dt>Unreadable status list</dt><dd>{{#if profile.rejectUnavailableStatus}}Refused{{else}}Accepted{{/if}}</dd>
+							<dt>Client identifier</dt><dd>{{#if clientId}}{{idChip clientId 30 8}}{{else}}<span class="muted">—</span>{{/if}}</dd>
+							{{#if profile.verifierUrl}}<dt>Wallet endpoints</dt><dd>{{idChip profile.verifierUrl 40 10}}</dd>{{/if}}
+						</dl>
+					</section>
+				</div>
+				<div class="danger-zone">
+					<h3>{{#if profile.enabled}}Disable{{else}}Enable{{/if}} the verifier</h3>
+					<p>A disabled verifier refuses new requests and wallet responses. Past presentations stay readable.</p>
+					<form method="post" action="/admin/oid4vp/profiles/{{profile.id}}/toggle">
+						<button type="submit" class="btn {{#if profile.enabled}}btn-danger{{else}}btn-primary{{/if}}">{{#if profile.enabled}}Disable the verifier{{else}}Enable the verifier{{/if}}</button>
+					</form>
+					<hr>
+					<h3>Delete the verifier</h3>
+					<p>Deletes the verifier, its templates, its trust settings and all its presentations.</p>
+					<form method="post" action="/admin/oid4vp/profiles/{{profile.id}}/delete">
+						<button type="submit" class="btn btn-danger" data-confirm="Delete this verifier and all its presentations?">Delete the verifier</button>
+					</form>
+				</div>
+				{{/if}}
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+	<script src="/admin/static/oid4vp.js"></script>
+</body>
+</html>

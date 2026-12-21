@@ -33,6 +33,10 @@
 			<span class="nav-icon" style="--icon: url(/admin/static/icons/package.svg)"></span>
 			Issuers
 		</a>
+		<a href="/admin/oid4vp/profiles" class="nav-link {{#if (eq currentSection "oid4vp")}}active{{/if}}" {{#if (eq currentSection "oid4vp")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/verify.svg)"></span>
+			Verifiers
+		</a>
 
 		<div class="nav-section-label">Security</div>
 		<a href="/admin/keys" class="nav-link {{#if (eq currentSection "keys")}}active{{/if}}" {{#if (eq currentSection "keys")}}aria-current="page"{{/if}}>

@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { certificateChainMatchesKey, X509Certificate, x5cToPem } from '@cmts-dev/carmentis-sdk-vc';
 import { CertificateEntity, CertificateSource } from '../entities/CertificateEntity';
 import { Oid4vciProfileEntity } from '../entities/Oid4vciProfileEntity';
+import { Oid4vpProfileEntity } from '../entities/Oid4vpProfileEntity';
 import { PrivateKeyEntity } from '../entities/PrivateKeyEntity';
 import { KeyManagementService } from './KeyManagementService';
 
@@ -33,7 +34,7 @@ export class CertificateService {
 		return Promise.all(certificates.map(async certificate => ({
 			...certificate,
 			...this.expiryFlags(certificate),
-			usedBy: await Oid4vciProfileEntity.count({ where: { certificateId: certificate.id } }),
+			usedBy: await this.countUsers(certificate.id),
 		})) as any);
 	}
 
@@ -108,11 +109,20 @@ export class CertificateService {
 	/** Deletes a certificate no profile uses. */
 	async delete(id: string): Promise<void> {
 		const certificate = await this.findById(id);
-		const usedBy = await Oid4vciProfileEntity.count({ where: { certificateId: id } });
+		const usedBy = await this.countUsers(id);
 		if (usedBy > 0) {
-			throw new ConflictException(`Cannot delete this certificate: ${usedBy} OpenID4VCI profile(s) use it.`);
+			throw new ConflictException(`Cannot delete this certificate: ${usedBy} issuer(s) or verifier(s) use it.`);
 		}
 		await CertificateEntity.delete(certificate.id);
+	}
+
+	/** Issuers and verifiers using a certificate. */
+	private async countUsers(id: string): Promise<number> {
+		const [issuers, verifiers] = await Promise.all([
+			Oid4vciProfileEntity.count({ where: { certificateId: id } }),
+			Oid4vpProfileEntity.count({ where: { certificateId: id } }),
+		]);
+		return issuers + verifiers;
 	}
 
 	private async getPublicJwk(key: PrivateKeyEntity) {

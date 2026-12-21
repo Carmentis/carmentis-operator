@@ -29,7 +29,7 @@ export class OperatorAdminUiKeyController {
 			user: (req as any).user,
 			flash: req.query?.flash,
 			flashType: req.query?.flashType,
-			keys: keys.map(key => ({ ...key, unused: key.wallets + key.profiles === 0 })),
+			keys: keys.map(key => ({ ...key, unused: key.wallets + key.profiles + key.verifiers === 0 })),
 		};
 	}
 

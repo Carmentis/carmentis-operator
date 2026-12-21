@@ -4,6 +4,7 @@ import { createSigner, jwkThumbprint, type Signer, supportedJoseAlgorithms } fro
 import { PrivateKeyEntity } from '../entities/PrivateKeyEntity';
 import { WalletEntity } from '../entities/WalletEntity';
 import { Oid4vciProfileEntity } from '../entities/Oid4vciProfileEntity';
+import { Oid4vpProfileEntity } from '../entities/Oid4vpProfileEntity';
 import { CertificateEntity } from '../entities/CertificateEntity';
 import { PrivateKeyObjectType } from '../types/types';
 import { PrivateKeyUtils } from '../utils/PrivateKeyUtils';
@@ -77,7 +78,7 @@ export class KeyManagementService {
 		}
 	}
 
-	async list(): Promise<(KeyDescription & { wallets: number; profiles: number; certificates: number })[]> {
+	async list(): Promise<(KeyDescription & { wallets: number; profiles: number; verifiers: number; certificates: number })[]> {
 		const keys = await PrivateKeyEntity.find({ order: { createdAt: 'DESC' } });
 		return Promise.all(keys.map(async key => ({
 			...(await this.describe(key)),
@@ -85,22 +86,24 @@ export class KeyManagementService {
 		})));
 	}
 
-	async countUsages(id: string): Promise<{ wallets: number; profiles: number; certificates: number }> {
-		const [wallets, profiles, certificates] = await Promise.all([
+	async countUsages(id: string): Promise<{ wallets: number; profiles: number; verifiers: number; certificates: number }> {
+		const [wallets, profiles, verifiers, certificates] = await Promise.all([
 			WalletEntity.count({ where: { privateKey: { id } } }),
 			Oid4vciProfileEntity.count({ where: { privateKeyId: id } }),
+			Oid4vpProfileEntity.count({ where: { privateKeyId: id } }),
 			CertificateEntity.count({ where: { privateKeyId: id } }),
 		]);
-		return { wallets, profiles, certificates };
+		return { wallets, profiles, verifiers, certificates };
 	}
 
-	/** Wallets and profiles using a key. */
+	/** Wallets, issuers and verifiers using a key. */
 	async getUsages(id: string) {
-		const [wallets, profiles] = await Promise.all([
+		const [wallets, profiles, verifiers] = await Promise.all([
 			WalletEntity.find({ where: { privateKey: { id } }, select: { id: true, name: true } }),
 			Oid4vciProfileEntity.find({ where: { privateKeyId: id }, select: { id: true, name: true, slug: true } }),
+			Oid4vpProfileEntity.find({ where: { privateKeyId: id }, select: { id: true, name: true, slug: true } }),
 		]);
-		return { wallets, profiles };
+		return { wallets, profiles, verifiers };
 	}
 
 	async generate(label: string | undefined, algorithm: string): Promise<PrivateKeyEntity> {
@@ -140,10 +143,10 @@ export class KeyManagementService {
 	 */
 	async delete(id: string): Promise<void> {
 		const key = await this.findEntity(id);
-		const { wallets, profiles } = await this.countUsages(id);
-		if (wallets > 0 || profiles > 0) {
+		const { wallets, profiles, verifiers } = await this.countUsages(id);
+		if (wallets > 0 || profiles > 0 || verifiers > 0) {
 			throw new ConflictException(
-				`Cannot delete this key: ${wallets} wallet(s) and ${profiles} OpenID4VCI profile(s) use it.`,
+				`Cannot delete this key: ${wallets} wallet(s), ${profiles} issuer(s) and ${verifiers} verifier(s) use it.`,
 			);
 		}
 		if (key.privateKey.keyType === PrivateKeyObjectType.KMS && key.privateKey.adminKey) {

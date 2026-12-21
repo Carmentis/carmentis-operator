@@ -2,7 +2,7 @@
 <div class="note note-warning">
 	<div class="note-icon" aria-hidden="true">!</div>
 	<div class="note-content">
-		<strong>Credential issuance is turned off</strong>
+		<strong>{{#if feature}}{{feature}}{{else}}Credential issuance{{/if}} is turned off</strong>
 		<p>{{unavailabilityReason}} Set <code>operator.public_url</code> in the configuration file to the public HTTPS address of this operator, then restart it.</p>
 	</div>
 </div>

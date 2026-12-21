@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Presentation - {{profile.name}} - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				{{> breadcrumbs section="Verifiers" sectionHref="/admin/oid4vp/profiles" item=profile.name itemBase="/admin/oid4vp/profiles" itemId=profile.id action="Presentation"}}
+				<div class="page-header">
+					<div>
+						<h2>Presentation {{>oid4vpStatus presentation}}</h2>
+						<p class="page-subtitle">{{idChip presentation.presentationId 8 6}}{{#if presentation.templateId}} · template <span class="mono">{{presentation.templateId}}</span>{{/if}}{{#if presentation.externalReference}} · reference {{presentation.externalReference}}{{/if}}</p>
+					</div>
+					<div class="page-header-actions">
+						<a href="/admin/oid4vp/profiles/{{profile.id}}?tab=presentations" class="btn">All presentations</a>
+						<details class="menu">
+							<summary class="btn menu-trigger" aria-label="More actions">&middot;&middot;&middot;</summary>
+							<div class="menu-panel">
+								<form method="post" action="/admin/oid4vp/profiles/{{profile.id}}/presentations/{{presentation.presentationId}}/delete">
+									<button type="submit" class="menu-item menu-item-danger" data-confirm="Delete this presentation and its claims?">Delete</button>
+								</form>
+							</div>
+						</details>
+					</div>
+				</div>
+				{{>flash}}
+
+				{{#if request}}
+				<section class="detail-section" id="awaiting" data-status-url="/admin/oid4vp/profiles/{{profile.id}}/presentations/{{presentation.presentationId}}/status">
+					<h3>Waiting for the wallet</h3>
+					<p class="section-intro">Scan the QR code with a wallet, or open the link on the device of the wallet. The request expires on {{formatDate presentation.expiresAt}}; this page refreshes once the wallet answers.</p>
+					<p><img src="{{request.qrCodeDataUrl}}" alt="QR code of the presentation request" width="320" height="320"></p>
+					<p class="muted small" id="wallet-progress">{{#if presentation.requestFetchedAt}}The wallet has read the request.{{else}}The wallet has not read the request yet.{{/if}}</p>
+					<dl class="detail-list">
+						<dt>Request link</dt><dd><a href="{{request.requestUri}}"><code style="word-break: break-all;">{{request.requestUri}}</code></a> <button class="btn btn-secondary btn-sm" data-copy-text="{{request.requestUri}}">Copy</button></dd>
+					</dl>
+				</section>
+				{{/if}}
+
+				{{#if (eq presentation.status "rejected")}}
+				<div class="note note-danger">
+					<div class="note-icon" aria-hidden="true">!</div>
+					<div class="note-content">
+						<strong>Rejected: <span class="mono">{{presentation.rejectionReason}}</span></strong>
+						{{#if presentation.errors.length}}
+						<ul>{{#each presentation.errors}}<li>{{#if this.reason}}<span class="mono">{{this.reason}}</span>: {{/if}}{{this.message}}</li>{{/each}}</ul>
+						{{/if}}
+					</div>
+				</div>
+				{{/if}}
+
+				<div class="identity-strip">
+					<div class="identity-strip-item"><span class="identity-strip-label">Created</span><span class="identity-strip-value">{{formatDate presentation.createdAt}}</span></div>
+					<div class="identity-strip-item"><span class="identity-strip-label">Answered</span><span class="identity-strip-value">{{#if presentation.submittedAt}}{{formatDate presentation.submittedAt}}{{else}}<span class="muted">—</span>{{/if}}</span></div>
+					<div class="identity-strip-item"><span class="identity-strip-label">Validated</span><span class="identity-strip-value">{{#if presentation.validatedAt}}{{formatDate presentation.validatedAt}}{{else}}<span class="muted">—</span>{{/if}}</span></div>
+					<div class="identity-strip-item"><span class="identity-strip-label">Expected holder key</span><span class="identity-strip-value">{{#if (eq presentation.holderKeyMatched true)}}<span class="badge badge-success">Matched</span>{{else}}{{#if (eq presentation.holderKeyMatched false)}}<span class="badge badge-danger">Mismatch</span>{{else}}<span class="muted">—</span>{{/if}}{{/if}}</span></div>
+				</div>
+
+				{{#if presentation.holder}}
+				<section class="detail-section">
+					<h3>Holder key</h3>
+					<p class="section-intro">The key the presented credentials are bound to. The wallet proved it holds it by signing the presentation.</p>
+					<dl class="detail-list">
+						<dt>Thumbprint</dt><dd>{{idChip presentation.holder.thumbprint 12 8}}</dd>
+						<dt>did:jwk</dt><dd>{{idChip presentation.holder.didJwk 24 8}}</dd>
+					</dl>
+				</section>
+				{{/if}}
+
+				{{#if presentation.credentials.length}}
+				<section class="detail-section">
+					<div class="section-header">
+						<h3>Presented credentials</h3>
+						{{#if revealed}}
+						<a href="/admin/oid4vp/profiles/{{profile.id}}/presentations/{{presentation.presentationId}}" class="btn btn-sm">Hide the claims</a>
+						{{else}}
+						<a href="/admin/oid4vp/profiles/{{profile.id}}/presentations/{{presentation.presentationId}}?reveal=claims" class="btn btn-sm">Show the claims</a>
+						{{/if}}
+					</div>
+					{{#each presentation.credentials}}
+					<div class="detail-section">
+						<h4><span class="mono">{{this.queryId}}</span>{{#if this.type}} · {{idChip this.type 28 8}}{{/if}}</h4>
+						<dl class="detail-list">
+							<dt>Issuer</dt><dd>{{idChip this.issuer 36 10}}</dd>
+							<dt>Trusted as</dt><dd>{{this.trustedByLabel}}</dd>
+							{{#if this.issuedAt}}<dt>Issued</dt><dd>{{formatDate this.issuedAt}}</dd>{{/if}}
+							{{#if this.validUntil}}<dt>Valid until</dt><dd>{{formatDate this.validUntil}}</dd>{{/if}}
+							<dt>Claims</dt><dd>{{#if ../revealed}}{{plural this.claimCount "claim"}}{{else}}{{plural this.claimCount "claim"}} disclosed, hidden{{/if}}</dd>
+						</dl>
+						{{#if this.claimRows}}
+						<table>
+							<thead><tr><th>Claim</th><th>Value</th></tr></thead>
+							<tbody>
+							{{#each this.claimRows}}<tr><td class="mono">{{this.path}}</td><td>{{this.value}}</td></tr>{{/each}}
+							</tbody>
+						</table>
+						{{/if}}
+					</div>
+					{{/each}}
+				</section>
+				{{/if}}
+
+				<details class="detail-section advanced-card">
+					<summary><h3>DCQL query</h3></summary>
+					<pre>{{presentation.dcqlJson}}</pre>
+				</details>
+				{{#if apiJson}}
+				<details class="detail-section advanced-card">
+					<summary><h3>What your server receives</h3></summary>
+					<p class="section-intro"><code>GET /api/v1/oid4vp-profiles/{{profile.slug}}/presentations/{{presentation.presentationId}}</code></p>
+					<pre>{{apiJson}}</pre>
+				</details>
+				{{/if}}
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+	<script src="/admin/static/oid4vp.js"></script>
+</body>
+</html>

@@ -37,7 +37,7 @@
 						<span class="todo-dot" aria-hidden="true"></span>
 						<div class="todo-body">
 							<div class="todo-title">Nothing to do</div>
-							<div class="todo-text">Certificates are valid and every active issuer can issue credentials.</div>
+							<div class="todo-text">Certificates are valid, every active issuer can issue credentials and every active verifier can ask for them.</div>
 						</div>
 					</li>
 					{{/each}}
@@ -53,6 +53,15 @@
 						<span class="stat-label">Credentials issued</span>
 						<span class="stat-value">{{issuedCount}}</span>
 						<span class="stat-link">{{issuedThisWeek}} in the last 7 days</span>
+					</a>
+					<a href="/admin/oid4vp/profiles" class="stat-card">
+						<span class="stat-label">Verifiers</span>
+						<span class="stat-value">{{verifierCount}}</span>
+					</a>
+					<a href="/admin/oid4vp/profiles" class="stat-card">
+						<span class="stat-label">Presentations accepted</span>
+						<span class="stat-value">{{acceptedCount}}</span>
+						<span class="stat-link">{{acceptedThisWeek}} in the last 7 days</span>
 					</a>
 					<a href="/admin/api-keys" class="stat-card">
 						<span class="stat-label">API keys</span>
