@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Microblocks - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				<div class="page-header">
+					<div>
+						<h2>Microblocks</h2>
+						<p class="page-subtitle">
+							What this operator publishes on the blockchain: organizations, applications, application ledgers and their anchored data.
+							Each microblock keeps the history of its publication attempts.
+						</p>
+					</div>
+				</div>
+				{{>flash}}
+
+				<div class="stats-grid">
+					<div class="stat-card">
+						<span class="stat-label">Microblocks</span>
+						<span class="stat-value">{{stats.total}}</span>
+						<span class="stat-link">{{stats.byStatus.anchored}} anchored</span>
+					</div>
+					<div class="stat-card">
+						<span class="stat-label">Success rate, 7 days</span>
+						<span class="stat-value">{{#if stats.successRatePercent}}{{stats.successRatePercent}}%{{else}}{{#if (eq stats.successRatePercent 0)}}0%{{else}}—{{/if}}{{/if}}</span>
+						<span class="stat-link">{{stats.last7d.published}} accepted, {{stats.last7d.failed}} failed</span>
+					</div>
+					<div class="stat-card">
+						<span class="stat-label">Failed, 24 hours</span>
+						<span class="stat-value">{{stats.last24h.failed}}</span>
+						<span class="stat-link">{{stats.byStatus.failed}} failed in total</span>
+					</div>
+					<div class="stat-card">
+						<span class="stat-label">In progress</span>
+						<span class="stat-value">{{stats.inProgress}}</span>
+						<span class="stat-link">{{#if stats.oldestOpen}}oldest for {{stats.oldestOpen}}{{else}}nothing waiting{{/if}}</span>
+					</div>
+					<div class="stat-card">
+						<span class="stat-label">Fees paid</span>
+						<span class="stat-value stat-value-small">{{stats.fees}}</span>
+						<span class="stat-link">{{stats.gas}} gas{{#if stats.meanAttempts}} · {{stats.meanAttempts}} attempts each{{/if}}</span>
+					</div>
+				</div>
+
+				{{#if stats.total}}
+				<div class="grid-2">
+					<section class="detail-section">
+						<h3>Last 14 days</h3>
+						<div class="histogram" role="img" aria-label="Microblocks created per day">
+							{{#each stats.perDay}}
+							<div class="histogram-column" title="{{this.day}}: {{this.total}} microblock(s), {{this.anchored}} anchored, {{this.failed}} failed">
+								<div class="histogram-bar" style="height: {{this.height}}%;">
+									{{#if this.failed}}<span class="histogram-failed" style="height: {{this.failedHeight}}%;"></span>{{/if}}
+									<span class="histogram-ok" style="height: {{this.anchoredHeight}}%;"></span>
+								</div>
+								<span class="histogram-label">{{this.label}}</span>
+							</div>
+							{{/each}}
+						</div>
+						<p class="histogram-legend"><span class="legend-ok"></span> anchored <span class="legend-failed"></span> failed <span class="legend-other"></span> in progress</p>
+					</section>
+					<section class="detail-section">
+						<h3>By blockchain</h3>
+						<table>
+							<thead><tr><th>Type</th><th>Microblocks</th><th>Failed</th></tr></thead>
+							<tbody>
+							{{#each stats.byChain}}
+							<tr><td>{{this.label}}</td><td>{{this.total}}</td><td>{{#if this.failed}}<span class="badge badge-danger">{{this.failed}}</span>{{else}}<span class="muted">0</span>{{/if}}</td></tr>
+							{{/each}}
+							</tbody>
+						</table>
+						{{#if stats.topErrors.length}}
+						<h4>Most frequent failures, 30 days</h4>
+						<ul class="link-list">
+							{{#each stats.topErrors}}<li><span class="badge badge-danger">{{this.count}}</span> <span class="small">{{this.message}}</span></li>{{/each}}
+						</ul>
+						{{/if}}
+					</section>
+				</div>
+				{{/if}}
+
+				<form method="get" action="/admin/microblocks" class="filters" role="search">
+					<div class="form-group">
+						<label for="status" class="form-label">Status</label>
+						<select id="status" name="status">
+							<option value="">Any status</option>
+							{{#each statuses}}<option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+						</select>
+					</div>
+					<div class="form-group">
+						<label for="chain" class="form-label">Blockchain</label>
+						<select id="chain" name="chain">
+							<option value="">Any type</option>
+							{{#each chains}}<option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+						</select>
+					</div>
+					<div class="form-group">
+						<label for="organizationId" class="form-label">Organization</label>
+						<select id="organizationId" name="organizationId">
+							<option value="">Any organization</option>
+							{{#each organizations}}<option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}
+						</select>
+					</div>
+					<div class="form-group">
+						<label for="applicationId" class="form-label">Application</label>
+						<select id="applicationId" name="applicationId">
+							<option value="">Any application</option>
+							{{#each applications}}<option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}
+						</select>
+					</div>
+					<div class="form-group">
+						<label for="walletId" class="form-label">Wallet</label>
+						<select id="walletId" name="walletId">
+							<option value="">Any wallet</option>
+							{{#each wallets}}<option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}
+						</select>
+					</div>
+					<div class="form-group">
+						<label for="hash" class="form-label">Hash</label>
+						<input type="search" id="hash" name="hash" value="{{filters.hash}}" placeholder="part of a hash">
+					</div>
+					<div class="form-group">
+						<label for="vbId" class="form-label">Virtual blockchain</label>
+						<input type="search" id="vbId" name="vbId" value="{{filters.vbId}}" placeholder="identifier">
+					</div>
+					<div class="form-group">
+						<label for="from" class="form-label">From</label>
+						<input type="date" id="from" name="from" value="{{filters.from}}">
+					</div>
+					<div class="form-group">
+						<label for="to" class="form-label">To</label>
+						<input type="date" id="to" name="to" value="{{filters.to}}">
+					</div>
+					<button type="submit" class="btn">Filter</button>
+					{{#if hasFilters}}<a href="/admin/microblocks" class="btn btn-ghost">Clear</a>{{/if}}
+				</form>
+
+				<p class="section-intro small">{{plural total "microblock"}}{{#if hasFilters}} match these filters{{/if}}.</p>
+				{{#if microblocks.length}}
+				<div class="table-wrap">
+					<table>
+						<thead>
+						<tr><th>Microblock</th><th>Blockchain</th><th>Belongs to</th><th>Height</th><th>Attempts</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
+						</thead>
+						<tbody>
+						{{#each microblocks}}
+						<tr>
+							<td>
+								<a href="/admin/microblocks/{{this.id}}" class="cell-title">{{formatDate this.createdAt}}</a>
+								<span class="cell-sub">{{idChip this.hash 8 6}}</span>
+							</td>
+							<td>{{this.chainLabel}}<span class="cell-sub">{{this.originLabel}}</span></td>
+							<td>
+								{{#if this.application}}<a href="/admin/applications/{{this.application.id}}">{{this.application.name}}</a>
+								{{else}}{{#if this.organization}}<a href="/admin/organizations/{{this.organization.id}}/edit">{{this.organization.name}}</a>
+								{{else}}<span class="muted">—</span>{{/if}}{{/if}}
+								{{#if this.wallet}}<span class="cell-sub">{{this.wallet.name}}</span>{{/if}}
+							</td>
+							<td>{{this.height}}<span class="cell-sub">{{idChip this.vbId 6 4}}</span></td>
+							<td>{{#if this.attemptCount}}{{this.attemptCount}}{{else}}<span class="muted" title="Published before the journal existed">—</span>{{/if}}</td>
+							<td>{{>microblockStatus this}}</td>
+							<td class="actions"><a href="/admin/microblocks/{{this.id}}" class="btn btn-sm">Open</a></td>
+						</tr>
+						{{/each}}
+						</tbody>
+					</table>
+				</div>
+				{{#if (gt pageCount 1)}}
+				<div class="pagination">
+					{{#if hasPrevious}}<a href="{{previousLink}}" class="btn btn-secondary">&lsaquo; Previous</a>{{else}}<span></span>{{/if}}
+					<span>Page {{page}} / {{pageCount}}</span>
+					{{#if hasNext}}<a href="{{nextLink}}" class="btn btn-secondary">Next &rsaquo;</a>{{else}}<span></span>{{/if}}
+				</div>
+				{{/if}}
+				{{else}}
+				<div class="empty-state">
+					{{#if hasFilters}}
+					<h3>No microblock matches these filters</h3>
+					<a href="/admin/microblocks" class="btn">Clear the filters</a>
+					{{else}}
+					<h3>Nothing published yet</h3>
+					<p>Microblocks appear here when you publish an organization or an application, or when an application anchors data on a ledger.</p>
+					{{/if}}
+				</div>
+				{{/if}}
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+</body>
+</html>

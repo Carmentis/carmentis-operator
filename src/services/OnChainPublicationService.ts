@@ -16,6 +16,19 @@ import { ApplicationEntity } from '../entities/ApplicationEntity';
 import { WalletEntity } from '../entities/WalletEntity';
 import { WalletService } from './WalletService';
 import { VbUtils } from '../utils/VbUtils';
+import { MicroblockJournalService } from './MicroblockJournalService';
+import { AttemptTrigger, MicroblockChain, MicroblockOrigin } from '../types/microblock';
+
+/** What the journal needs to know about a microblock to publish. `vbId` is undefined for a genesis microblock. */
+interface PublicationTarget {
+	wallet: WalletEntity;
+	chain: MicroblockChain;
+	origin: MicroblockOrigin;
+	trigger: AttemptTrigger;
+	vbId?: Hash;
+	organizationId?: string;
+	applicationId?: string;
+}
 
 /** Same price as the one used when publishing from Carmentis Desk. */
 const PUBLICATION_GAS_PRICE = CMTSToken.createMilliToken(1);
@@ -39,6 +52,7 @@ export class OnChainPublicationService {
 		@InjectRepository(ApplicationEntity)
 		private readonly applicationRepository: Repository<ApplicationEntity>,
 		private readonly walletService: WalletService,
+		private readonly journal: MicroblockJournalService,
 	) {}
 
 	async publishOrganization(organizationId: string): Promise<OrganizationEntity> {
@@ -62,13 +76,26 @@ export class OnChainPublicationService {
 				const organizationVb = await provider.loadOrganizationVirtualBlockchain(Hash.fromHex(organization.vbId));
 				const mb = await organizationVb.createMicroblock();
 				mb.addSection(description);
-				await this.sealAndPublish(provider, mb, sk, accountId);
+				await this.sealAndPublish(provider, mb, sk, accountId, {
+					wallet: organization.wallet,
+					chain: MicroblockChain.ORGANIZATION,
+					origin: MicroblockOrigin.ORGANIZATION_PUBLICATION,
+					trigger: AttemptTrigger.ADMIN,
+					vbId: Hash.fromHex(organization.vbId),
+					organizationId: organization.id,
+				});
 				return organization;
 			}
 
 			const mb = Microblock.createGenesisOrganizationMicroblock();
 			mb.addSections([{ type: SectionType.ORG_CREATION, accountId: accountId.toBytes() }, description]);
-			const hash = await this.sealAndPublish(provider, mb, sk, accountId);
+			const hash = await this.sealAndPublish(provider, mb, sk, accountId, {
+				wallet: organization.wallet,
+				chain: MicroblockChain.ORGANIZATION,
+				origin: MicroblockOrigin.ORGANIZATION_PUBLICATION,
+				trigger: AttemptTrigger.ADMIN,
+				organizationId: organization.id,
+			});
 
 			// persisted right away: from here on the organization exists on-chain
 			organization.vbId = VbUtils.normalizeVbId(hash.encode());
@@ -111,13 +138,28 @@ export class OnChainPublicationService {
 				const applicationVb = await provider.loadApplicationVirtualBlockchain(Hash.fromHex(application.vbId));
 				const mb = await applicationVb.createMicroblock();
 				mb.addSection(description);
-				await this.sealAndPublish(provider, mb, sk, accountId);
+				await this.sealAndPublish(provider, mb, sk, accountId, {
+					wallet: application.wallet,
+					chain: MicroblockChain.APPLICATION,
+					origin: MicroblockOrigin.APPLICATION_PUBLICATION,
+					trigger: AttemptTrigger.ADMIN,
+					vbId: Hash.fromHex(application.vbId),
+					organizationId: application.organization.id,
+					applicationId: application.id,
+				});
 				return application;
 			}
 
 			const mb = Microblock.createGenesisApplicationMicroblock();
 			mb.addSections([{ type: SectionType.APP_CREATION, organizationId: organizationVbId.toBytes() }, description]);
-			const hash = await this.sealAndPublish(provider, mb, sk, accountId);
+			const hash = await this.sealAndPublish(provider, mb, sk, accountId, {
+				wallet: application.wallet,
+				chain: MicroblockChain.APPLICATION,
+				origin: MicroblockOrigin.APPLICATION_PUBLICATION,
+				trigger: AttemptTrigger.ADMIN,
+				organizationId: application.organization.id,
+				applicationId: application.id,
+			});
 
 			application.vbId = VbUtils.normalizeVbId(hash.encode());
 			await this.applicationRepository.save(application);
@@ -148,7 +190,14 @@ export class OnChainPublicationService {
 			const mb = await organizationVb.createMicroblock();
 			// `type` comes last so that the payload cannot override the section type
 			mb.addSection({ ...json, type: SectionType.CUSTOM });
-			const hash = await this.sealAndPublish(provider, mb, sk, accountId);
+			const hash = await this.sealAndPublish(provider, mb, sk, accountId, {
+				wallet,
+				chain: MicroblockChain.ORGANIZATION,
+				origin: MicroblockOrigin.CUSTOM_SECTION,
+				trigger: AttemptTrigger.API,
+				vbId: Hash.fromHex(vbId),
+				organizationId: organization.id,
+			});
 			return { microblockHash: hash.encode(), height: mb.getHeight() };
 		});
 	}
@@ -194,10 +243,12 @@ export class OnChainPublicationService {
 		mb: Microblock,
 		sk: Awaited<ReturnType<WalletService['getPrivateKeyOfWallet']>>,
 		accountId: Hash,
+		target: PublicationTarget,
 	): Promise<Hash> {
 		mb.setGasPrice(PUBLICATION_GAS_PRICE);
 		await mb.setGasAndSeal(provider, sk, { feesPayerAccount: accountId.toBytes() });
-		return provider.publishMicroblock(mb);
+		const { vbId, ...context } = target;
+		return this.journal.publish(provider, mb, { ...context, vbId: vbId ?? mb.getHash() });
 	}
 
 	/** The object is already published at this point: a slow anchoring must not turn into a failure. */

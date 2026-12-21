@@ -71,6 +71,8 @@ describe('OnChainPublicationService', () => {
 			dataSource.getRepository(OrganizationEntity),
 			dataSource.getRepository(ApplicationEntity),
 			walletService as any,
+			// the journal is tested on its own: here the microblocks are published as they are
+			{ publish: (publisher: any, mb: any) => publisher.publishMicroblock(mb) } as any,
 		);
 	});
 

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Microblock - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				{{> breadcrumbs section="Microblocks" sectionHref="/admin/microblocks" item=microblock.chainLabel}}
+				<div class="page-header">
+					<div>
+						<h2>{{microblock.chainLabel}}, height {{microblock.height}} {{>microblockStatus microblock}}</h2>
+						<p class="page-subtitle">{{idChip microblock.hash 24 10}} · {{microblock.originLabel}}</p>
+					</div>
+					<div class="page-header-actions">
+						<a href="/admin/microblocks" class="btn">All microblocks</a>
+					</div>
+				</div>
+				{{>flash}}
+
+				{{#if microblock.isFailed}}
+				<div class="note note-danger">
+					<div class="note-icon" aria-hidden="true">!</div>
+					<div class="note-content">
+						<strong>The publication failed</strong>
+						{{#if microblock.lastError}}<p>{{microblock.lastError}}</p>{{/if}}
+					</div>
+				</div>
+				{{/if}}
+
+				<div class="grid-2">
+					<section class="detail-section">
+						<h3>Microblock</h3>
+						<dl class="detail-list">
+							<dt>Hash</dt><dd>{{idChip microblock.hash 24 10}}</dd>
+							<dt>Virtual blockchain</dt><dd>{{idChip microblock.vbId 24 10}}</dd>
+							<dt>Height</dt><dd>{{microblock.height}}</dd>
+							<dt>Previous</dt><dd>{{#if microblock.previousHash}}{{idChip microblock.previousHash 24 10}}{{else}}<span class="muted">Genesis (first of its blockchain)</span>{{/if}}</dd>
+							<dt>Size</dt><dd>{{#if microblock.size}}{{microblock.size}} bytes{{else}}<span class="muted">—</span>{{/if}}</dd>
+							<dt>Gas</dt><dd>{{#if microblock.gas}}{{microblock.gas}}{{else}}<span class="muted">—</span>{{/if}}{{#if microblock.gasPriceLabel}} at {{microblock.gasPriceLabel}}{{/if}}</dd>
+							<dt>Fees</dt><dd>{{#if microblock.feesLabel}}{{microblock.feesLabel}}{{else}}<span class="muted">—</span>{{/if}}</dd>
+						</dl>
+					</section>
+					<section class="detail-section">
+						<h3>Belongs to</h3>
+						<dl class="detail-list">
+							<dt>Wallet</dt><dd>{{#if microblock.wallet}}<a href="/admin/wallets/{{microblock.wallet.id}}">{{microblock.wallet.name}}</a>{{else}}<span class="muted">Deleted</span>{{/if}}</dd>
+							<dt>Organization</dt><dd>{{#if microblock.organization}}<a href="/admin/organizations/{{microblock.organization.id}}/edit">{{microblock.organization.name}}</a>{{else}}<span class="muted">—</span>{{/if}}</dd>
+							<dt>Application</dt><dd>{{#if microblock.application}}<a href="/admin/applications/{{microblock.application.id}}">{{microblock.application.name}}</a>{{else}}<span class="muted">—</span>{{/if}}</dd>
+							{{#if microblock.anchorRequestId}}<dt>Anchor request</dt><dd>{{idChip microblock.anchorRequestId 8 4}}</dd>{{/if}}
+							<dt>Created</dt><dd>{{formatDate microblock.createdAt}}</dd>
+							<dt>Submitted</dt><dd>{{#if microblock.submittedAt}}{{formatDate microblock.submittedAt}}{{else}}<span class="muted">—</span>{{/if}}</dd>
+							<dt>Anchored</dt><dd>{{#if microblock.anchoredAt}}{{formatDate microblock.anchoredAt}}{{#if microblock.blockHeight}} in block {{microblock.blockHeight}}{{/if}}{{else}}<span class="muted">—</span>{{/if}}</dd>
+						</dl>
+					</section>
+				</div>
+
+				<section class="detail-section">
+					<h3>Attempts</h3>
+					{{#if attempts.length}}
+					<table>
+						<thead><tr><th>#</th><th>Started</th><th>Started by</th><th>Duration</th><th>Outcome</th><th>Node</th></tr></thead>
+						<tbody>
+						{{#each attempts}}
+						<tr>
+							<td>{{this.number}}</td>
+							<td>{{formatDate this.startedAt}}</td>
+							<td>{{capitalize this.trigger}}</td>
+							<td>{{#if this.durationLabel}}{{this.durationLabel}}{{else}}<span class="muted">—</span>{{/if}}</td>
+							<td>
+								{{#if this.running}}<span class="badge badge-warning">Running or interrupted</span>{{/if}}
+								{{#if this.failed}}<span class="badge badge-danger">Failed</span>{{#if this.errorKind}} <span class="badge badge-plain" title="{{#if (eq this.errorKind 'transient')}}The node was not reached or did not answer: the same microblock can be sent again{{else}}The node refused the microblock{{/if}}">{{this.errorKind}}</span>{{/if}}
+								{{#if this.errorMessage}}<span class="cell-sub">{{this.errorMessage}}</span>{{/if}}{{/if}}
+								{{#if (eq this.outcome "submitted")}}<span class="badge badge-success">Accepted by the node</span>{{/if}}
+							</td>
+							<td>{{#if this.endpoint}}{{idChip this.endpoint 28 6}}{{else}}<span class="muted">—</span>{{/if}}</td>
+						</tr>
+						{{/each}}
+						</tbody>
+					</table>
+					{{else}}
+					<p class="muted">No attempt was recorded: this microblock was published before the journal existed.</p>
+					{{/if}}
+				</section>
+
+				{{#if siblings.length}}
+				<section class="detail-section">
+					<h3>On the same virtual blockchain</h3>
+					<ul class="link-list">
+						{{#each siblings}}
+						<li>
+							{{#if this.current}}<strong>Height {{this.height}}</strong>{{else}}<a href="/admin/microblocks/{{this.id}}">Height {{this.height}}</a>{{/if}}
+							<span class="muted mono small">{{idChip this.hash 8 4}}</span> {{>microblockStatus this}}
+						</li>
+						{{/each}}
+					</ul>
+				</section>
+				{{/if}}
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+</body>
+</html>

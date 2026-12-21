@@ -27,6 +27,10 @@
 			<span class="nav-icon" style="--icon: url(/admin/static/icons/ledger.svg)"></span>
 			Ledgers
 		</a>
+		<a href="/admin/microblocks" class="nav-link {{#if (eq currentSection "microblocks")}}active{{/if}}" {{#if (eq currentSection "microblocks")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/microblock.svg)"></span>
+			Microblocks
+		</a>
 
 		<div class="nav-section-label">Verifiable credentials</div>
 		<a href="/admin/oid4vci/profiles" class="nav-link {{#if (eq currentSection "oid4vci")}}active{{/if}}" {{#if (eq currentSection "oid4vci")}}aria-current="page"{{/if}}>

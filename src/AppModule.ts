@@ -39,6 +39,11 @@ import ChainService from './services/ChainService';
 import { AnchorRequestService } from './services/AnchorRequestService';
 import { DeskAuthChallengeService } from './services/DeskAuthChallengeService';
 import { AnchorRequestStatusCronService } from './services/AnchorRequestStatusCronService';
+import { MicroblockJournalService } from './services/MicroblockJournalService';
+import { MicroblockJournalBackfillService } from './services/MicroblockJournalBackfillService';
+import { MicroblockQueryService } from './services/MicroblockQueryService';
+import { OperatorAdminUiMicroblockController } from './controllers/operator-admin-ui/OperatorAdminUiMicroblockController';
+import { MicroblockConfirmationCronService } from './services/MicroblockConfirmationCronService';
 import { CarmentisDeskAuthService } from './services/CarmentisDeskAuthService';
 import { InvitationService } from './services/InvitationService';
 import { RegistrationService } from './services/RegistrationService';
@@ -162,6 +167,10 @@ import { OperatorAdminUiOid4vciController } from './controllers/operator-admin-u
 		AnchorRequestService,
 		DeskAuthChallengeService,
 		AnchorRequestStatusCronService,
+		MicroblockJournalService,
+		MicroblockJournalBackfillService,
+		MicroblockQueryService,
+		MicroblockConfirmationCronService,
 		CarmentisDeskAuthService,
 		InvitationService,
 		RegistrationService,
@@ -217,6 +226,7 @@ import { OperatorAdminUiOid4vciController } from './controllers/operator-admin-u
 		OperatorAdminUiKeyController,
 		OperatorAdminUiOid4vciController,
 		OperatorAdminUiOid4vpController,
+		OperatorAdminUiMicroblockController,
 
 		// additional controllers
 		ChainController,

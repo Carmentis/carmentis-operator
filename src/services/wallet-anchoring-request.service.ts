@@ -28,6 +28,8 @@ import { ApplicationEntity } from '../entities/ApplicationEntity';
 import { WalletUtils } from '../utils/WalletUtils';
 import { AnchorRequestStatus } from '../utils/AnchorRequestStatus';
 import { WalletService } from './WalletService';
+import { MicroblockJournalService } from './MicroblockJournalService';
+import { AttemptTrigger, MicroblockChain, MicroblockOrigin } from '../types/microblock';
 
 
 @Injectable()
@@ -36,6 +38,7 @@ export class WalletAnchoringRequestService {
 	constructor(
 		private anchorRequestService: AnchorRequestService,
 		private walletService: WalletService,
+		private journal: MicroblockJournalService,
 	) {}
 
 	private logger = new Logger(WalletAnchoringRequestService.name);
@@ -291,7 +294,16 @@ export class WalletAnchoringRequestService {
 
 			// log information about the published microblock
 			this.logger.log(`Publishing microblock ${mbHash.encode()} at height ${mb.getHeight()} on virtual blockchain ${vbHash.encode()}`);
-			await provider.publishMicroblock(mb);
+			await this.journal.publish(provider, mb, {
+				wallet,
+				vbId: vbHash,
+				chain: MicroblockChain.APPLICATION_LEDGER,
+				origin: MicroblockOrigin.ANCHOR_REQUEST,
+				trigger: AttemptTrigger.API,
+				organizationId: application.organization?.id,
+				applicationId: application.id,
+				anchorRequestId: anchorRequestEntity.getAnchorRequestId(),
+			});
 
 			// mark the stored request as published
 			await this.anchorRequestService.addSubmittedMicroblockToAnchorRequest(
@@ -449,8 +461,16 @@ export class WalletAnchoringRequestService {
 
 		// publish the microblock
 		this.logger.debug("Publishing microblock")
-		const mbHash = await provider.publishMicroblock(mb);
-		const vbId = isCreatingNewApplicationLedger ? mbHash : applicationLedgerVb.getIdentifier();
+		const vbId = isCreatingNewApplicationLedger ? mb.getHash() : applicationLedgerVb.getIdentifier();
+		await this.journal.publish(provider, mb, {
+			wallet,
+			vbId,
+			chain: MicroblockChain.APPLICATION_LEDGER,
+			origin: MicroblockOrigin.ANCHOR_REQUEST,
+			trigger: AttemptTrigger.API,
+			organizationId: application.organization?.id,
+			applicationId: application.id,
+		});
 
 
 
@@ -461,6 +481,7 @@ export class WalletAnchoringRequestService {
 			vbId,
 			mb
 		);
+		await this.journal.linkAnchorRequest(wallet, mb, anchorRequestId);
 
 		// return the anchor request id
 		return anchorRequestId;
