@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Dashboard - Carmentis Operator</title>
 	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
 </head>
 <body>
 	<div class="layout">
@@ -12,29 +13,67 @@
 		<main class="main-content">
 			{{>topbar}}
 			<div class="content-area">
-				<h2>Dashboard</h2>
+				<div class="page-header">
+					<div>
+						<h2>Welcome back{{#if user.pseudo}}, {{user.pseudo}}{{/if}}</h2>
+						<p class="page-subtitle">What needs your attention on this operator, then its activity.</p>
+					</div>
+				</div>
 				{{>flash}}
+
+				<h3 class="section-title">To do</h3>
+				<ul class="todo-list">
+					{{#each todos}}
+					<li class="todo-item {{this.level}}">
+						<span class="todo-dot" aria-hidden="true"></span>
+						<div class="todo-body">
+							<div class="todo-title">{{this.title}}</div>
+							<div class="todo-text">{{this.text}}</div>
+						</div>
+						<a href="{{this.href}}" class="btn btn-sm">{{this.action}}</a>
+					</li>
+					{{else}}
+					<li class="todo-item ok">
+						<span class="todo-dot" aria-hidden="true"></span>
+						<div class="todo-body">
+							<div class="todo-title">Nothing to do</div>
+							<div class="todo-text">Certificates are valid and every active issuer can issue credentials.</div>
+						</div>
+					</li>
+					{{/each}}
+				</ul>
+
+				<h3 class="section-title">Verifiable credentials</h3>
 				<div class="stats-grid">
-					<div class="stat-card">
-						<div class="stat-label">Wallets</div>
-						<div class="stat-value">{{walletCount}}</div>
-						<a href="/admin/wallets" class="stat-link">View all</a>
-					</div>
-					<div class="stat-card">
-						<div class="stat-label">Applications</div>
-						<div class="stat-value">{{applicationCount}}</div>
-						<a href="/admin/applications" class="stat-link">View all</a>
-					</div>
-					<div class="stat-card">
-						<div class="stat-label">Users</div>
-						<div class="stat-value">{{userCount}}</div>
-						<a href="/admin/users" class="stat-link">View all</a>
-					</div>
-					<div class="stat-card">
-						<div class="stat-label">API Keys</div>
-						<div class="stat-value">{{apiKeyCount}}</div>
-						<a href="/admin/api-keys" class="stat-link">View all</a>
-					</div>
+					<a href="/admin/oid4vci/profiles" class="stat-card">
+						<span class="stat-label">Issuers</span>
+						<span class="stat-value">{{issuerCount}}</span>
+					</a>
+					<a href="/admin/oid4vci/profiles" class="stat-card">
+						<span class="stat-label">Credentials issued</span>
+						<span class="stat-value">{{issuedCount}}</span>
+						<span class="stat-link">{{issuedThisWeek}} in the last 7 days</span>
+					</a>
+					<a href="/admin/api-keys" class="stat-card">
+						<span class="stat-label">API keys</span>
+						<span class="stat-value">{{apiKeyCount}}</span>
+					</a>
+				</div>
+
+				<h3 class="section-title">Operator</h3>
+				<div class="stats-grid">
+					<a href="/admin/wallets" class="stat-card">
+						<span class="stat-label">Wallets</span>
+						<span class="stat-value">{{walletCount}}</span>
+					</a>
+					<a href="/admin/applications" class="stat-card">
+						<span class="stat-label">Applications</span>
+						<span class="stat-value">{{applicationCount}}</span>
+					</a>
+					<a href="/admin/users" class="stat-card">
+						<span class="stat-label">Users</span>
+						<span class="stat-value">{{userCount}}</span>
+					</a>
 				</div>
 			</div>
 		</main>

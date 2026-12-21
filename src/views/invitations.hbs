@@ -5,6 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Invitations - Carmentis Operator</title>
 	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
 </head>
 <body>
 	<div class="layout">
@@ -12,24 +13,31 @@
 		<main class="main-content">
 			{{>topbar}}
 			<div class="content-area">
-				<h2>Invitations</h2>
+				<div class="page-header">
+					<div>
+						<h2>Invitations</h2>
+						<p class="page-subtitle">Send an invitation link to someone so they can create their account on this operator.</p>
+					</div>
+					<div class="page-header-actions">
+						<form method="post" action="/admin/invitations">
+							<button type="submit" class="btn btn-primary">Create an invitation link</button>
+						</form>
+					</div>
+				</div>
 				{{>flash}}
-				<p class="text">
-					Create an invitation link to invite a user to register to this operator.
-				</p>
 
 				{{#if newInvitationLink}}
-				<div class="flash flash-success" style="display:flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;">
-					<strong>Invitation link created (shown once, copy it now):</strong>
-					<code style="word-break: break-all;">{{newInvitationLink}}</code>
-					<button type="button" class="btn btn-secondary" data-copy-text="{{newInvitationLink}}">Copy</button>
+				<div class="note">
+					<div class="note-icon" aria-hidden="true">i</div>
+					<div class="note-content">
+						<strong>Invitation link created — copy it now, it is shown only once</strong>
+						<p><code>{{newInvitationLink}}</code></p>
+						<p><button type="button" class="btn btn-sm" data-copy-text="{{newInvitationLink}}">Copy the link</button></p>
+					</div>
 				</div>
 				{{/if}}
 
-				<form method="post" action="/admin/invitations" style="margin-bottom: 1.5rem;">
-					<button type="submit" class="btn btn-primary">Create invitation link</button>
-				</form>
-
+				<div class="table-wrap">
 				<table>
 					<thead>
 					<tr>
@@ -42,16 +50,17 @@
 					<tbody>
 					{{#each invitations}}
 					<tr>
-						<td>{{this.createdAt}}</td>
-						<td>{{this.expiresAt}}</td>
-						<td>{{this.status}}</td>
-						<td>{{#if this.usedByPseudo}}{{this.usedByPseudo}}{{else}}-{{/if}}</td>
+						<td>{{formatDate this.createdAt}}</td>
+						<td>{{formatDate this.expiresAt}}</td>
+						<td>{{capitalize this.status}}</td>
+						<td>{{#if this.usedByPseudo}}{{this.usedByPseudo}}{{else}}<span class="muted">—</span>{{/if}}</td>
 					</tr>
 					{{else}}
-					<tr><td colspan="4">No invitations yet.</td></tr>
+					<tr class="table-empty"><td colspan="4">No invitation yet.</td></tr>
 					{{/each}}
 					</tbody>
 				</table>
+				</div>
 			</div>
 		</main>
 	</div>

@@ -1,68 +1,86 @@
-<aside class="sidebar">
+<aside class="sidebar" aria-label="Main navigation">
+	<a href="/admin" class="sidebar-brand" aria-label="Carmentis Operator — dashboard">
+		<img src="/admin/static/assets/img/carmentis-light.svg" alt="Carmentis">
+		<span class="sidebar-brand-product">Operator</span>
+	</a>
 
 	<nav class="sidebar-nav">
-		<div class="nav-section-label">Administration</div>
-		<a href="/admin" class="nav-link {{#if (eq currentSection "dashboard")}}active{{/if}}">
-			<span class="nav-icon"><img src="/admin/static/icons/dashboard.svg" alt=""></span>
+		<a href="/admin" class="nav-link {{#if (eq currentSection "dashboard")}}active{{/if}}" {{#if (eq currentSection "dashboard")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/dashboard.svg)"></span>
 			Dashboard
-		</a>
-		<a href="/admin/users" class="nav-link {{#if (eq currentSection "users")}}active{{/if}}">
-			<span class="nav-icon"><img src="/admin/static/icons/users.svg" alt=""></span>
-			Users
-		</a>
-		<a href="/admin/invitations" class="nav-link {{#if (eq currentSection "invitations")}}active{{/if}}">
-			<span class="nav-icon"><img src="/admin/static/icons/mail.svg" alt=""></span>
-			Invitations
-		</a>
-		<a href="/admin/settings" class="nav-link {{#if (eq currentSection "settings")}}active{{/if}}">
-			<span class="nav-icon"><img src="/admin/static/icons/key.svg" alt=""></span>
-			Settings
 		</a>
 
 		<div class="nav-section-label">On-chain</div>
-		<a href="/admin/wallets" class="nav-link {{#if (eq currentSection "wallets")}}active{{/if}}">
-			<span class="nav-icon"><img src="/admin/static/icons/wallet.svg" alt=""></span>
+		<a href="/admin/wallets" class="nav-link {{#if (eq currentSection "wallets")}}active{{/if}}" {{#if (eq currentSection "wallets")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/wallet.svg)"></span>
 			Wallets
 		</a>
-		<div class="nav-sub">
-		<a href="/admin/organizations" class="nav-link {{#if (eq currentSection "organizations")}}active{{/if}}">
-			<span class="nav-icon"><img src="/admin/static/icons/organization.svg" alt=""></span>
+		<a href="/admin/organizations" class="nav-link {{#if (eq currentSection "organizations")}}active{{/if}}" {{#if (eq currentSection "organizations")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/organization.svg)"></span>
 			Organizations
 		</a>
-		<a href="/admin/applications" class="nav-link {{#if (eq currentSection "applications")}}active{{/if}}">
-			<span class="nav-icon"><img src="/admin/static/icons/application.svg" alt=""></span>
+		<a href="/admin/applications" class="nav-link {{#if (eq currentSection "applications")}}active{{/if}}" {{#if (eq currentSection "applications")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/application.svg)"></span>
 			Applications
 		</a>
-		<a href="/admin/application-ledgers" class="nav-link {{#if (eq currentSection "application-ledgers")}}active{{/if}}">
-			<span class="nav-icon"><img src="/admin/static/icons/application.svg" alt=""></span>
+		<a href="/admin/application-ledgers" class="nav-link {{#if (eq currentSection "application-ledgers")}}active{{/if}}" {{#if (eq currentSection "application-ledgers")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/ledger.svg)"></span>
 			Ledgers
 		</a>
-		</div>
 
-		<div class="nav-section-label">Credentials</div>
-		<a href="/admin/oid4vci/profiles" class="nav-link {{#if (eq currentSection "oid4vci")}}active{{/if}}">
-			<span class="nav-icon"><img src="/admin/static/icons/package.svg" alt=""></span>
-			Issuers (OpenID4VCI)
+		<div class="nav-section-label">Verifiable credentials</div>
+		<a href="/admin/oid4vci/profiles" class="nav-link {{#if (eq currentSection "oid4vci")}}active{{/if}}" {{#if (eq currentSection "oid4vci")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/package.svg)"></span>
+			Issuers
 		</a>
 
-		<div class="nav-section-label">Access</div>
-		<a href="/admin/keys" class="nav-link {{#if (eq currentSection "keys")}}active{{/if}}">
-			<span class="nav-icon"><img src="/admin/static/icons/key.svg" alt=""></span>
-			Keys
+		<div class="nav-section-label">Security</div>
+		<a href="/admin/keys" class="nav-link {{#if (eq currentSection "keys")}}active{{/if}}" {{#if (eq currentSection "keys")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/key.svg)"></span>
+			Keys &amp; certificates
 		</a>
-		<a href="/admin/api-keys" class="nav-link {{#if (eq currentSection "api-keys")}}active{{/if}}">
-			<span class="nav-icon"><img src="/admin/static/icons/key.svg" alt=""></span>
-			API Keys
+		<a href="/admin/api-keys" class="nav-link {{#if (eq currentSection "api-keys")}}active{{/if}}" {{#if (eq currentSection "api-keys")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/api.svg)"></span>
+			API keys
+		</a>
+
+		<div class="nav-section-label">Team</div>
+		<a href="/admin/users" class="nav-link {{#if (eq currentSection "users")}}active{{/if}}" {{#if (eq currentSection "users")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/users.svg)"></span>
+			Users
+		</a>
+		<a href="/admin/invitations" class="nav-link {{#if (eq currentSection "invitations")}}active{{/if}}" {{#if (eq currentSection "invitations")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/mail.svg)"></span>
+			Invitations
+		</a>
+		<a href="/admin/settings" class="nav-link {{#if (eq currentSection "settings")}}active{{/if}}" {{#if (eq currentSection "settings")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/settings.svg)"></span>
+			Settings
 		</a>
 	</nav>
+
 	<div class="sidebar-footer">
-		<a href="https://github.com/carmentis/carmentis-operator" target="_blank" rel="noopener noreferrer" class="external-link" title="GitHub Repository">
-			<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="#16A34A">
-				<path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v 3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-			</svg>
-		</a>
-		<a href="https://docs.carmentis.io" target="_blank" rel="noopener noreferrer" class="external-link" title="Documentation">
-			<img src="/admin/static/icons/docs.svg" alt="">
-		</a>
+		{{#if user}}
+		<div class="sidebar-account">
+			<a href="/admin/account" id="my-account" class="user-link {{#if (eq currentSection "account")}}active{{/if}}" title="My account">
+				<span class="user-avatar" aria-hidden="true">{{user.pseudo.[0]}}</span>
+				<span class="user-meta">
+					<span class="user-pseudo">{{user.pseudo}}</span>
+					<span class="user-role">My account</span>
+				</span>
+			</a>
+			<form method="POST" action="/admin/logout">
+				<button type="submit" class="icon-button btn-logout" title="Sign out" aria-label="Sign out">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+				</button>
+			</form>
+		</div>
+		{{/if}}
+		<div class="sidebar-links">
+			<a href="https://docs.carmentis.io" target="_blank" rel="noopener noreferrer" class="external-link">Documentation</a>
+			<a href="/swagger" class="external-link">API</a>
+			<a href="https://github.com/carmentis/carmentis-operator" target="_blank" rel="noopener noreferrer" class="external-link">GitHub</a>
+		</div>
 	</div>
 </aside>
+<label for="nav-toggle" class="sidebar-scrim" aria-hidden="true"></label>

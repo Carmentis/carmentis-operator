@@ -5,6 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>API Keys - Carmentis Operator</title>
 	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
 </head>
 <body>
 	<div class="layout">
@@ -12,18 +13,23 @@
 		<main class="main-content">
 			{{>topbar}}
 			<div class="content-area">
-				<h2>API Keys</h2>
-				<p class="text">
-					API keys are used to authenticate requests to the <a href="/swagger">API</a>.
-				</p>
+				<div class="page-header">
+					<div>
+						<h2>API keys</h2>
+						<p class="page-subtitle">Your servers authenticate to the <a href="/swagger">operator API</a> with these keys, for instance to create credential offers.</p>
+					</div>
+					<div class="page-header-actions">
+						<a href="/admin/api-keys/new" class="btn btn-primary">New API key</a>
+					</div>
+				</div>
 				{{>flash}}
-				<p><a href="/admin/api-keys/new" class="btn btn-primary">New API key</a></p>
+				{{#if apiKeys.length}}
+				<div class="table-wrap">
 				<table>
 					<thead>
 					<tr>
-						<th>ID</th>
 						<th>Name</th>
-						<th>Active</th>
+						<th>Status</th>
 						<th>Application</th>
 						<th>Wallet</th>
 						<th>Expires</th>
@@ -34,28 +40,39 @@
 					<tbody>
 					{{#each apiKeys}}
 					<tr>
-						<td><code style="word-break: break-all;">{{this.id}}</code></td>
-						<td>{{this.name}}</td>
-						<td>{{#if this.isActive}}yes{{else}}no{{/if}}</td>
+						<td><span class="cell-title">{{this.name}}</span><span class="cell-sub">{{idChip this.id 8 4}}</span></td>
+						<td>{{#if this.isActive}}<span class="badge badge-success">Active</span>{{else}}<span class="badge">Inactive</span>{{/if}}</td>
 						<td>{{this.application.name}}</td>
 						<td>{{this.wallet.name}}</td>
-						<td>{{#if this.activeUntil}}{{this.activeUntil}}{{else}}never{{/if}}</td>
-						<td>{{this.createdAt}}</td>
-						<td class="action-buttons">
-							<a href="/admin/api-keys/{{this.id}}/edit" class="btn btn-secondary">Edit</a>
-							<form method="post" action="/admin/api-keys/{{this.id}}/toggle" style="display:inline;">
-								<button type="submit" class="btn btn-secondary">{{#if this.isActive}}Deactivate{{else}}Activate{{/if}}</button>
-							</form>
-							<form method="post" action="/admin/api-keys/{{this.id}}/delete" style="display:inline;">
-								<button type="submit" class="btn btn-danger" data-confirm="Delete this API key?">Delete</button>
-							</form>
+						<td>{{#if this.activeUntil}}{{formatDay this.activeUntil}}{{else}}<span class="muted">Never</span>{{/if}}</td>
+						<td>{{formatDay this.createdAt}}</td>
+						<td class="actions">
+							<a href="/admin/api-keys/{{this.id}}/edit" class="btn btn-sm">Edit</a>
+							<details class="menu">
+								<summary class="btn btn-sm menu-trigger" aria-label="More actions">&middot;&middot;&middot;</summary>
+								<div class="menu-panel">
+									<form method="post" action="/admin/api-keys/{{this.id}}/toggle">
+										<button type="submit" class="menu-item">{{#if this.isActive}}Deactivate{{else}}Activate{{/if}}</button>
+									</form>
+									<div class="menu-separator"></div>
+									<form method="post" action="/admin/api-keys/{{this.id}}/delete">
+										<button type="submit" class="menu-item menu-item-danger" data-confirm="Delete this API key?">Delete</button>
+									</form>
+								</div>
+							</details>
 						</td>
 					</tr>
-					{{else}}
-					<tr><td colspan="7">No API keys yet.</td></tr>
 					{{/each}}
 					</tbody>
 				</table>
+				</div>
+				{{else}}
+				<div class="empty-state">
+					<h3>No API key yet</h3>
+					<p>Create a key for each server that calls the operator API. The secret is shown only once.</p>
+					<a href="/admin/api-keys/new" class="btn btn-primary">Create an API key</a>
+				</div>
+				{{/if}}
 			</div>
 		</main>
 	</div>

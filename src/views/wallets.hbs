@@ -5,6 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Wallets - Carmentis Operator</title>
 	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
 </head>
 <body>
 	<div class="layout">
@@ -12,20 +13,25 @@
 		<main class="main-content">
 			{{>topbar}}
 			<div class="content-area">
-				<h2>Wallets</h2>
-				<p class="text">
-					A wallet managed by this operator can be used to publish
-					on-chain using the <a href="/swagger">API</a>.
-				</p>
+				<div class="page-header">
+					<div>
+						<h2>Wallets</h2>
+						<p class="page-subtitle">A wallet holds an on-chain account of this operator and publishes through the <a href="/swagger">API</a>.</p>
+					</div>
+					<div class="page-header-actions">
+						<a href="/admin/wallets/import" class="btn">Import a wallet file</a>
+						<a href="/admin/wallets/new" class="btn btn-primary">New wallet</a>
+					</div>
+				</div>
 
 				{{>flash}}
-				<p><a href="/admin/wallets/new" class="btn btn-primary">New wallet</a>
-					<a href="/admin/wallets/import" class="btn btn-secondary">Import wallet file</a></p>
+				{{#if wallets.length}}
+				<div class="table-wrap">
 				<table>
 					<thead>
 					<tr>
-						<th>ID</th>
 						<th>Name</th>
+						<th>ID</th>
 						<th>RPC endpoint</th>
 						<th>Indexer endpoint</th>
 						<th>Created</th>
@@ -35,24 +41,36 @@
 					<tbody>
 					{{#each wallets}}
 					<tr>
-						<td><code style="word-break: break-all;">{{this.id}}</code></td>
-						<td><a href="/admin/wallets/{{this.id}}">{{this.name}}</a></td>
+						<td><a href="/admin/wallets/{{this.id}}" class="cell-title">{{this.name}}</a></td>
+						<td>{{idChip this.id 8 4}}</td>
 						<td>{{this.rpcEndpoint}}</td>
 						<td>{{this.indexerEndpoint}}</td>
-						<td>{{this.createdAt}}</td>
-						<td class="action-buttons">
-							<a href="/admin/wallets/{{this.id}}" class="btn btn-secondary">Details</a>
-							<a href="/admin/wallets/{{this.id}}/edit" class="btn btn-secondary">Edit</a>
-							<form method="post" action="/admin/wallets/{{this.id}}/delete" style="display:inline;">
-								<button type="submit" class="btn btn-danger" data-confirm="Delete this wallet?">Delete</button>
-							</form>
+						<td>{{formatDay this.createdAt}}</td>
+						<td class="actions">
+							<a href="/admin/wallets/{{this.id}}" class="btn btn-sm">Open</a>
+							<details class="menu">
+								<summary class="btn btn-sm menu-trigger" aria-label="More actions">&middot;&middot;&middot;</summary>
+								<div class="menu-panel">
+									<a href="/admin/wallets/{{this.id}}/edit" class="menu-item">Edit</a>
+									<div class="menu-separator"></div>
+									<form method="post" action="/admin/wallets/{{this.id}}/delete">
+										<button type="submit" class="menu-item menu-item-danger" data-confirm="Delete this wallet?">Delete</button>
+									</form>
+								</div>
+							</details>
 						</td>
 					</tr>
-					{{else}}
-					<tr><td colspan="6">No wallets yet.</td></tr>
 					{{/each}}
 					</tbody>
 				</table>
+				</div>
+				{{else}}
+				<div class="empty-state">
+					<h3>No wallet yet</h3>
+					<p>Create a wallet to publish organizations, applications and anchors on-chain, or import an existing wallet file.</p>
+					<a href="/admin/wallets/new" class="btn btn-primary">Create a wallet</a>
+				</div>
+				{{/if}}
 			</div>
 		</main>
 	</div>

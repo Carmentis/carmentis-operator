@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Credential issuers - Carmentis Operator</title>
+	<title>Issuers - Carmentis Operator</title>
 	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
 </head>
 <body>
 	<div class="layout">
@@ -12,47 +13,85 @@
 		<main class="main-content">
 			{{>topbar}}
 			<div class="content-area">
-				<h2>Credential issuers (OpenID4VCI)</h2>
-				<p class="text">
-					Each issuer issues SD-JWT verifiable credentials to wallets with OpenID for Verifiable Credential
-					Issuance (pre-authorized code flow, HAIP). A third-party server holding an API key creates the
-					credential offers; the issued credentials can be suspended and revoked.
-				</p>
+				<div class="page-header">
+					<div>
+						<h2>Issuers</h2>
+						<p class="page-subtitle">
+							Each issuer delivers SD-JWT verifiable credentials to wallets with OpenID4VCI (HAIP profile).
+							Your server creates the offers with an API key; you can suspend or revoke what was issued.
+						</p>
+					</div>
+					<div class="page-header-actions">
+						{{#if available}}
+						<a href="/admin/oid4vci/profiles/new" class="btn btn-primary">New issuer</a>
+						{{else}}
+						<span class="btn btn-primary" aria-disabled="true">New issuer</span>
+						{{/if}}
+					</div>
+				</div>
 				{{>oid4vciUnavailable}}
 				{{>flash}}
-				<p>
-					{{#if available}}
-					<a href="/admin/oid4vci/profiles/new" class="btn btn-primary">New issuer</a>
-					{{else}}
-					<button class="btn btn-primary" disabled>New issuer</button>
-					{{/if}}
-				</p>
-				<table>
-					<thead>
-					<tr>
-						<th>Name</th>
-						<th>Issuer identifier</th>
-						<th>Configurations</th>
-						<th>Compliance</th>
-						<th>State</th>
-						<th></th>
-					</tr>
-					</thead>
-					<tbody>
-					{{#each profiles}}
-					<tr>
-						<td>{{this.name}}</td>
-						<td><code style="word-break: break-all;">{{#if this.issuerUrl}}{{this.issuerUrl}}{{else}}…/oid4vci/{{this.slug}}{{/if}}</code></td>
-						<td>{{this.enabledConfigurations}}</td>
-						<td>{{#if this.haip}}<span class="badge badge-published">HAIP</span>{{else}}<span class="badge badge-draft" title="No certificate: the credentials are not signed with x5c">not HAIP</span>{{/if}}</td>
-						<td>{{#if this.enabled}}enabled{{else}}disabled{{/if}}</td>
-						<td class="action-buttons"><a href="/admin/oid4vci/profiles/{{this.id}}" class="btn btn-secondary">Open</a></td>
-					</tr>
-					{{else}}
-					<tr><td colspan="6">No issuer yet.</td></tr>
+
+				{{#if showSteps}}
+				<h3 class="section-title">Set up issuance</h3>
+				<ol class="steps">
+					{{#each steps}}
+					<li class="step {{#if this.done}}done{{/if}} {{#if this.current}}current{{/if}}">
+						<div>
+							<span class="step-title">{{this.title}}</span>
+							<span class="step-text">{{this.text}}</span>
+							{{#if this.current}}{{#if this.href}}<a href="{{this.href}}" class="step-action">{{this.action}} &rarr;</a>{{/if}}{{/if}}
+						</div>
+					</li>
 					{{/each}}
-					</tbody>
-				</table>
+				</ol>
+				{{/if}}
+
+				{{#if profiles.length}}
+				<div class="table-wrap">
+					<table>
+						<thead>
+						<tr>
+							<th>Issuer</th>
+							<th>Identifier</th>
+							<th>Configurations</th>
+							<th>Issued</th>
+							<th>Status</th>
+							<th><span class="sr-only">Actions</span></th>
+						</tr>
+						</thead>
+						<tbody>
+						{{#each profiles}}
+						<tr>
+							<td>
+								<div class="cell-identity">
+									{{seal this.thumbprint}}
+									<div>
+										<a href="/admin/oid4vci/profiles/{{this.id}}" class="cell-title">{{this.name}}</a>
+										<span class="cell-sub">{{this.slug}}</span>
+									</div>
+								</div>
+							</td>
+							<td>{{#if this.issuerUrl}}{{idChip this.issuerUrl 24 10}}{{else}}<span class="muted">…/oid4vci/{{this.slug}}</span>{{/if}}</td>
+							<td>{{#if this.enabledConfigurations}}{{this.enabledConfigurations}}{{else}}<span class="muted">None</span>{{/if}}</td>
+							<td>{{this.issuedCount}}</td>
+							<td>
+								{{#if this.enabled}}<span class="badge badge-success">Active</span>{{else}}<span class="badge">Disabled</span>{{/if}}
+								{{#if this.haip}}<span class="badge badge-ink badge-plain" title="Credentials are signed with an X.509 certificate (x5c)">HAIP</span>{{else}}<span class="badge badge-warning" title="No certificate: credentials are not signed with x5c">No certificate</span>{{/if}}
+							</td>
+							<td class="actions"><a href="/admin/oid4vci/profiles/{{this.id}}" class="btn btn-sm">Open</a></td>
+						</tr>
+						{{/each}}
+						</tbody>
+					</table>
+				</div>
+				{{else}}
+				<div class="empty-state">
+					<h3>No issuer yet</h3>
+					<p>An issuer has its own address, signing key and credential types. Create one per organisation or per family of credentials.</p>
+					{{#if available}}<a href="/admin/oid4vci/profiles/new" class="btn btn-primary">Create an issuer</a>{{/if}}
+				</div>
+				{{/if}}
 			</div>
 		</main>
 	</div>

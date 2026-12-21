@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>New key - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				{{> breadcrumbs section="Keys & certificates" sectionHref="/admin/keys" item="New key"}}
+				<div class="page-header">
+					<div>
+						<h2>New key</h2>
+						<p class="page-subtitle">Generate a fresh key on the operator, or bring an existing one.</p>
+					</div>
+				</div>
+				{{>flash}}
+
+				<section class="detail-section">
+					<div class="form-group choice-cards" role="radiogroup" aria-label="Origin of the key">
+						<label class="choice-card">
+							<input type="radio" name="mode" value="generate" form="mode-switch" {{#if (eq mode "generate")}}checked{{/if}}>
+							<span class="choice-card-title">Generate</span>
+							<span class="choice-card-description">The operator creates the key. Recommended.</span>
+						</label>
+						<label class="choice-card">
+							<input type="radio" name="mode" value="import" form="mode-switch" {{#if (eq mode "import")}}checked{{/if}}>
+							<span class="choice-card-title">Import</span>
+							<span class="choice-card-description">From a private JWK or a Carmentis seed.</span>
+						</label>
+					</div>
+					<form id="mode-switch" hidden></form>
+
+					<div data-show-when="mode=generate">
+					<form method="post" action="/admin/keys/generate">
+						<div class="form-group">
+							<label for="generate-label">Label</label>
+							<input type="text" id="generate-label" name="label" placeholder="e.g. Diploma issuer 2027">
+							<p class="form-hint">Shown everywhere the key is used. You can change it later.</p>
+						</div>
+						<div class="form-group">
+							<label for="generate-algorithm">Algorithm</label>
+							<select id="generate-algorithm" name="algorithm">
+								{{#each algorithms}}
+								<option value="{{this}}" {{#if (eq this "ES256")}}selected{{/if}}>{{this}}</option>
+								{{/each}}
+							</select>
+							<p class="form-hint">ES256 (P-256) is required by HAIP and understood by every wallet. ML-DSA and SLH-DSA are post-quantum.</p>
+						</div>
+						<div class="form-actions">
+							<button type="submit" class="btn btn-primary">Generate the key</button>
+							<a href="/admin/keys" class="btn btn-ghost">Cancel</a>
+						</div>
+					</form>
+					</div>
+
+					<div data-show-when="mode=import">
+					<form method="post" action="/admin/keys/import">
+						<div class="form-group">
+							<label for="import-label">Label</label>
+							<input type="text" id="import-label" name="label" placeholder="e.g. Legacy signing key">
+						</div>
+						<div class="form-group">
+							<label for="import-format">Format</label>
+							<select id="import-format" name="format">
+								<option value="jwk">Private JWK (EC, OKP, RSA or AKP)</option>
+								<option value="seed">Carmentis seed and signature scheme</option>
+							</select>
+						</div>
+						<div class="form-group" data-show-when="format=jwk">
+							<label for="import-jwk">Private JWK</label>
+							<textarea id="import-jwk" name="jwk" rows="6" class="json-editor" placeholder='{"kty":"EC","crv":"P-256","x":"…","y":"…","d":"…"}'></textarea>
+							<p class="form-hint">The private part (<code>d</code>, or <code>priv</code> for AKP) is required.</p>
+						</div>
+						<div data-show-when="format=seed">
+							<div class="form-group">
+								<label for="import-seed">Seed</label>
+								<input type="text" id="import-seed" name="seed" autocomplete="off" spellcheck="false">
+							</div>
+							<div class="form-group">
+								<label for="import-scheme">Signature scheme</label>
+								<select id="import-scheme" name="schemeId">
+									{{#each seedSchemes}}
+									<option value="{{this.id}}">{{this.name}}</option>
+									{{/each}}
+								</select>
+							</div>
+						</div>
+						<div class="form-actions">
+							<button type="submit" class="btn btn-primary">Import the key</button>
+							<a href="/admin/keys" class="btn btn-ghost">Cancel</a>
+						</div>
+					</form>
+					</div>
+				</section>
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+</body>
+</html>

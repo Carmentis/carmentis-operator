@@ -29,7 +29,19 @@ export class OperatorAdminUiKeyController {
 			user: (req as any).user,
 			flash: req.query?.flash,
 			flashType: req.query?.flashType,
-			keys,
+			keys: keys.map(key => ({ ...key, unused: key.wallets + key.profiles === 0 })),
+		};
+	}
+
+	@Get('new')
+	@Render('key-form')
+	newKey(@Req() req: Request): any {
+		return {
+			currentSection: 'keys',
+			user: (req as any).user,
+			flash: req.query?.flash,
+			flashType: req.query?.flashType,
+			mode: req.query?.mode === 'import' ? 'import' : 'generate',
 			algorithms: this.keyManagementService.getGenerationAlgorithms(),
 			seedSchemes: SEED_SIGNATURE_SCHEMES,
 		};
@@ -71,7 +83,7 @@ export class OperatorAdminUiKeyController {
 			const key = await this.keyManagementService.generate(emptyToUndefined(body.label), body.algorithm);
 			return redirectWithFlash(res, `${KEYS_PATH}/${key.id}`, 'Key generated.', 'success');
 		} catch (error) {
-			return redirectWithFlash(res, KEYS_PATH, getErrorMessage(error, 'Could not generate the key.'), 'error');
+			return redirectWithFlash(res, `${KEYS_PATH}/new?mode=generate`, getErrorMessage(error, 'Could not generate the key.'), 'error');
 		}
 	}
 
@@ -84,7 +96,7 @@ export class OperatorAdminUiKeyController {
 				: await this.keyManagementService.importJwk(label, body.jwk ?? '');
 			return redirectWithFlash(res, `${KEYS_PATH}/${key.id}`, 'Key imported.', 'success');
 		} catch (error) {
-			return redirectWithFlash(res, KEYS_PATH, getErrorMessage(error, 'Could not import the key.'), 'error');
+			return redirectWithFlash(res, `${KEYS_PATH}/new?mode=import`, getErrorMessage(error, 'Could not import the key.'), 'error');
 		}
 	}
 

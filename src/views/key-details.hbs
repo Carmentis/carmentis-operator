@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Key - Carmentis Operator</title>
+	<title>{{#if key.label}}{{key.label}}{{else}}Key{{/if}} - Carmentis Operator</title>
 	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
 </head>
 <body>
 	<div class="layout">
@@ -12,136 +13,194 @@
 		<main class="main-content">
 			{{>topbar}}
 			<div class="content-area">
-				{{> breadcrumbs section="Keys" sectionHref="/admin/keys" item=(or key.label "Key")}}
+				{{> breadcrumbs section="Keys & certificates" sectionHref="/admin/keys" item=(or key.label "Unnamed key")}}
 				<div class="page-header">
-					<h2>{{#if key.label}}{{key.label}}{{else}}Unnamed key{{/if}}</h2>
+					<div class="page-header-main">
+						{{seal key.thumbprint "lg"}}
+						<div>
+							<h2>
+								{{#if key.label}}{{key.label}}{{else}}Unnamed key{{/if}}
+								{{#if certificates.length}}<span class="badge badge-success">{{plural certificates.length "certificate"}}</span>{{else}}<span class="badge">No certificate</span>{{/if}}
+							</h2>
+							<p class="page-subtitle">{{#if key.alg}}{{key.alg}}{{else}}Unreadable key: {{key.error}}{{/if}} · {{key.keyType}} · created {{formatDate key.createdAt}}</p>
+						</div>
+					</div>
 					<div class="page-header-actions">
-						<a href="/admin/keys" class="btn btn-secondary">Back to list</a>
+						<a href="#add-certificate" class="btn btn-primary">Add a certificate</a>
+						<details class="menu">
+							<summary class="btn menu-trigger" aria-label="More actions">&middot;&middot;&middot;</summary>
+							<div class="menu-panel">
+								<a href="#settings" class="menu-item">Rename</a>
+								{{#if key.publicJwkJson}}<button type="button" class="menu-item" data-copy-text="{{key.publicJwkJson}}">Copy the public JWK</button>{{/if}}
+								<div class="menu-separator"></div>
+								<form method="post" action="/admin/keys/{{key.id}}/delete">
+									<button type="submit" class="menu-item menu-item-danger" data-confirm="Delete this key and its certificates? This cannot be undone.">Delete the key</button>
+								</form>
+							</div>
+						</details>
 					</div>
 				</div>
 				{{>flash}}
 
-				<section class="detail-section">
-					<h3>General</h3>
-					<dl class="detail-list">
-						<dt>ID</dt><dd><code>{{key.id}}</code></dd>
-						<dt>Type</dt><dd>{{key.keyType}}</dd>
-						<dt>Algorithm</dt><dd>{{#if key.alg}}{{key.alg}}{{else}}Unavailable: {{key.error}}{{/if}}</dd>
-						<dt>JWK thumbprint</dt><dd><code style="word-break: break-all;">{{key.thumbprint}}</code></dd>
-						<dt>Created</dt><dd>{{key.createdAt}}</dd>
-					</dl>
-					{{#if key.publicJwkJson}}
-					<h4>Public key (JWK)</h4>
-					<pre style="white-space: pre-wrap; word-break: break-all;">{{key.publicJwkJson}}</pre>
-					{{/if}}
-					<form method="post" action="/admin/keys/{{key.id}}/rename" class="action-buttons-inline">
-						<div class="form-group">
-							<label for="label">Label</label>
-							<input type="text" id="label" name="label" value="{{key.label}}">
+				<div class="identity-strip">
+					<div class="identity-strip-item">
+						<span class="identity-strip-label">JWK thumbprint</span>
+						<span class="identity-strip-value">{{idChip key.thumbprint 12 6}}</span>
+					</div>
+					<div class="identity-strip-item">
+						<span class="identity-strip-label">Key ID</span>
+						<span class="identity-strip-value">{{idChip key.id 8 4}}</span>
+					</div>
+					<div class="identity-strip-item">
+						<span class="identity-strip-label">Used by</span>
+						<span class="identity-strip-value">
+							{{#if (or usages.wallets.length usages.profiles.length)}}
+							{{#if usages.profiles.length}}{{plural usages.profiles.length "issuer"}}{{/if}}{{#if (and usages.profiles.length usages.wallets.length)}}, {{/if}}{{#if usages.wallets.length}}{{plural usages.wallets.length "wallet"}}{{/if}}
+							{{else}}Nothing yet{{/if}}
+						</span>
+					</div>
+				</div>
+
+				<section class="detail-section" id="certificates">
+					<div class="section-header">
+						<div>
+							<h3>Certificates</h3>
+							<p>Issuers send the certificate of their key in the <code>x5c</code> header of each credential, as HAIP requires. Use a certificate from a recognised authority in production; a self-signed one is enough for tests.</p>
 						</div>
-						<button type="submit" class="btn btn-secondary">Rename</button>
-					</form>
-				</section>
-
-				<section class="detail-section">
-					<h3>Used by</h3>
+					</div>
+					{{#if certificates.length}}
 					<table>
-						<thead><tr><th>Kind</th><th>Name</th><th></th></tr></thead>
-						<tbody>
-						{{#each usages.wallets}}
-						<tr><td>Wallet</td><td>{{this.name}}</td><td class="action-buttons"><a href="/admin/wallets/{{this.id}}" class="btn btn-secondary">Open</a></td></tr>
-						{{/each}}
-						{{#each usages.profiles}}
-						<tr><td>OpenID4VCI issuer</td><td>{{this.name}} <code>{{this.slug}}</code></td><td class="action-buttons"><a href="/admin/oid4vci/profiles/{{this.id}}" class="btn btn-secondary">Open</a></td></tr>
-						{{/each}}
-						{{#unless usages.wallets.length}}{{#unless usages.profiles.length}}
-						<tr><td colspan="3">This key is not used.</td></tr>
-						{{/unless}}{{/unless}}
-						</tbody>
-					</table>
-				</section>
-
-				<section class="detail-section">
-					<h3>Certificates</h3>
-					<p class="text">
-						OpenID4VCI issuers send the certificate of their key in the <code>x5c</code> header of the credentials,
-						as required by HAIP. Wallets and verifiers check it against their trust anchors: a certificate issued
-						by a recognized authority is needed in production, a self-signed one is enough for tests.
-					</p>
-					<table>
-						<thead><tr><th>Subject</th><th>Alt. names</th><th>Source</th><th>Valid until</th><th>Used by</th><th></th></tr></thead>
+						<thead><tr><th>Subject</th><th>Valid until</th><th>Source</th><th>Used by</th><th><span class="sr-only">Actions</span></th></tr></thead>
 						<tbody>
 						{{#each certificates}}
 						<tr>
-							<td>{{this.subject}}<br><code style="word-break: break-all; font-size: 0.8em;">SHA-256 {{this.sha256Fingerprint}}</code></td>
-							<td>{{this.subjectAltNamesText}}</td>
-							<td>{{this.source}}</td>
 							<td>
-								{{this.notAfter}}
-								{{#if this.expired}}<span class="badge badge-draft">expired</span>{{else}}{{#if this.expiringSoon}}<span class="badge badge-draft">expires soon</span>{{/if}}{{/if}}
+								<span class="cell-title">{{this.subject}}</span>
+								<span class="cell-sub">{{#if this.subjectAltNamesText}}{{this.subjectAltNamesText}} · {{/if}}SHA-256 {{idChip this.sha256Fingerprint 8 4}}</span>
 							</td>
-							<td>{{this.usedBy}} issuer(s)</td>
-							<td class="action-buttons">
-								<a href="/admin/keys/{{../key.id}}/certificates/{{this.id}}/pem" class="btn btn-secondary">PEM</a>
-								<form method="post" action="/admin/keys/{{../key.id}}/certificates/{{this.id}}/delete" style="display:inline;">
-									<button type="submit" class="btn btn-danger" data-confirm="Delete this certificate?">Delete</button>
-								</form>
+							<td>
+								{{formatDay this.notAfter}}
+								{{#if this.expired}}<span class="badge badge-danger">Expired</span>{{else}}{{#if this.expiringSoon}}<span class="badge badge-warning">Expires soon</span>{{/if}}{{/if}}
+							</td>
+							<td>{{#if (eq this.source "self-signed")}}Self-signed{{else}}Imported{{/if}}</td>
+							<td>{{#if this.usedBy}}{{plural this.usedBy "issuer"}}{{else}}<span class="muted">Not used</span>{{/if}}</td>
+							<td class="actions">
+								<a href="/admin/keys/{{../key.id}}/certificates/{{this.id}}/pem" class="btn btn-sm">Download PEM</a>
+								<details class="menu">
+									<summary class="btn btn-sm menu-trigger" aria-label="More actions">&middot;&middot;&middot;</summary>
+									<div class="menu-panel">
+										<form method="post" action="/admin/keys/{{../key.id}}/certificates/{{this.id}}/delete">
+											<button type="submit" class="menu-item menu-item-danger" data-confirm="Delete this certificate?">Delete the certificate</button>
+										</form>
+									</div>
+								</details>
 							</td>
 						</tr>
-						{{else}}
-						<tr><td colspan="6">No certificate.</td></tr>
 						{{/each}}
 						</tbody>
 					</table>
+					{{else}}
+					<p class="muted">No certificate yet. An issuer needs one to be HAIP compliant.</p>
+					{{/if}}
+				</section>
 
-					<h4>Create a self-signed certificate</h4>
+				<section class="detail-section" id="add-certificate">
+					<h3>Add a certificate</h3>
+					<p class="section-intro">The certificate must certify this key.</p>
+					<div class="form-group choice-cards" role="radiogroup" aria-label="Origin of the certificate">
+						<label class="choice-card">
+							<input type="radio" name="certificateSource" value="self-signed" checked>
+							<span class="choice-card-title">Self-signed</span>
+							<span class="choice-card-description">Created and signed by this key. For tests and closed ecosystems.</span>
+						</label>
+						<label class="choice-card">
+							<input type="radio" name="certificateSource" value="import">
+							<span class="choice-card-title">Import a chain</span>
+							<span class="choice-card-description">PEM chain issued by a certification authority.</span>
+						</label>
+					</div>
+
+					<div data-show-when="certificateSource=self-signed">
 					<form method="post" action="/admin/keys/{{key.id}}/certificates/self-signed">
 						<div class="form-group">
 							<label for="commonName">Common name (CN)</label>
 							<input type="text" id="commonName" name="commonName" required value="{{selfSigned.commonName}}">
 						</div>
-						<div class="form-group">
-							<label for="organization">Organization (O)</label>
-							<input type="text" id="organization" name="organization">
+						<div class="form-row">
+							<div class="form-group">
+								<label for="organization">Organization (O)</label>
+								<input type="text" id="organization" name="organization" placeholder="Optional">
+							</div>
+							<div class="form-group">
+								<label for="country">Country (C)</label>
+								<input type="text" id="country" name="country" maxlength="2" placeholder="e.g. FR">
+							</div>
 						</div>
 						<div class="form-group">
-							<label for="country">Country (C, 2 letters)</label>
-							<input type="text" id="country" name="country" maxlength="2">
-						</div>
-						<div class="form-group">
-							<label for="dnsNames">DNS names (SAN)</label>
+							<label for="dnsNames">DNS names</label>
 							<input type="text" id="dnsNames" name="dnsNames" value="{{selfSigned.dnsNames}}">
-							<p class="schema-field-description">Separated by spaces or commas. HAIP verifiers match the host of the issuer URL with these names.</p>
+							<p class="form-hint">Separated by spaces or commas. Verifiers match the host of the issuer URL against these names.</p>
 						</div>
 						<div class="form-group">
-							<label for="uris">URIs (SAN)</label>
+							<label for="uris">URIs</label>
 							<input type="text" id="uris" name="uris" value="{{selfSigned.uris}}">
 						</div>
 						<div class="form-group">
 							<label for="validityDays">Validity (days)</label>
 							<input type="number" id="validityDays" name="validityDays" min="1" max="3650" value="{{selfSigned.validityDays}}">
 						</div>
-						<button type="submit" class="btn btn-primary">Create</button>
+						<div class="form-actions">
+							<button type="submit" class="btn btn-primary">Create the certificate</button>
+						</div>
 					</form>
+					</div>
 
-					<h4>Import a certificate chain</h4>
+					<div data-show-when="certificateSource=import">
 					<form method="post" action="/admin/keys/{{key.id}}/certificates/import">
 						<div class="form-group">
-							<label for="pem">PEM chain (leaf first)</label>
-							<textarea id="pem" name="pem" rows="8" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
-							<p class="schema-field-description">The leaf certificate must certify this key.</p>
+							<label for="pem">PEM chain, leaf first</label>
+							<textarea id="pem" name="pem" rows="8" class="json-editor" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
 						</div>
-						<button type="submit" class="btn btn-primary">Import</button>
+						<div class="form-actions">
+							<button type="submit" class="btn btn-primary">Import the chain</button>
+						</div>
 					</form>
+					</div>
 				</section>
 
-				<div class="danger-zone">
-					<h3>Delete the key</h3>
-					<p>A key used by a wallet or an issuer cannot be deleted. Its certificates are deleted with it.</p>
-					<form method="post" action="/admin/keys/{{key.id}}/delete">
-						<button type="submit" class="btn btn-danger" data-confirm="Delete this key? This cannot be undone.">Delete</button>
-					</form>
+				<div class="grid-2">
+					<section class="detail-section">
+						<h3>Used by</h3>
+						{{#if (or usages.wallets.length usages.profiles.length)}}
+						<ul class="link-list">
+							{{#each usages.profiles}}
+							<li><a href="/admin/oid4vci/profiles/{{this.id}}">{{this.name}}</a> <span class="muted">Issuer · {{this.slug}}</span></li>
+							{{/each}}
+							{{#each usages.wallets}}
+							<li><a href="/admin/wallets/{{this.id}}">{{this.name}}</a> <span class="muted">Wallet</span></li>
+							{{/each}}
+						</ul>
+						{{else}}
+						<p class="muted">Not used yet. Select this key when you create an issuer or a wallet.</p>
+						{{/if}}
+					</section>
+
+					<section class="detail-section" id="settings">
+						<h3>Label</h3>
+						<form method="post" action="/admin/keys/{{key.id}}/rename" class="inline-form">
+							<label for="label" class="sr-only">Label</label>
+							<input type="text" id="label" name="label" value="{{key.label}}" placeholder="e.g. Diploma issuer 2027">
+							<button type="submit" class="btn">Save</button>
+						</form>
+					</section>
 				</div>
+
+				{{#if key.publicJwkJson}}
+				<details class="detail-section advanced-card">
+					<summary><h3>Public key (JWK)</h3></summary>
+					<pre><code>{{key.publicJwkJson}}</code></pre>
+				</details>
+				{{/if}}
 			</div>
 		</main>
 	</div>

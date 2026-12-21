@@ -110,7 +110,7 @@ function setUpConfigurationEditor() {
 				el('td', {}, colorInput(entry.backgroundColor, value => { entry.backgroundColor = value; sync(); })),
 				el('td', {}, colorInput(entry.textColor, value => { entry.textColor = value; sync(); })),
 				el('td', {}, input(entry.logoUri, value => { entry.logoUri = value; sync(); }, { placeholder: 'https://…' })),
-				el('td', {}, button('Remove', () => { state.display.splice(index, 1); render(); }, 'btn-danger')),
+				el('td', {}, button('Remove', () => { state.display.splice(index, 1); render(); }, 'btn-ghost btn-remove')),
 			));
 		});
 		table.append(body);
@@ -143,7 +143,7 @@ function setUpConfigurationEditor() {
 				el('td', {}, el('span', { class: 'action-buttons' },
 					button('↑', () => { move(state.claims, index, -1); render(); }),
 					button('↓', () => { move(state.claims, index, 1); render(); }),
-					button('Remove', () => { state.claims.splice(index, 1); render(); }, 'btn-danger'))),
+					button('Remove', () => { state.claims.splice(index, 1); render(); }, 'btn-ghost btn-remove'))),
 			));
 		});
 		table.append(body);

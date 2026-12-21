@@ -1,9 +1,9 @@
 {{#unless available}}
-<div class="note note-warning" style="margin-bottom: 20px;">
-	<div class="note-icon">!</div>
+<div class="note note-warning">
+	<div class="note-icon" aria-hidden="true">!</div>
 	<div class="note-content">
-		<strong>OpenID4VCI is disabled</strong>
-		<p>{{unavailabilityReason}}</p>
+		<strong>Credential issuance is turned off</strong>
+		<p>{{unavailabilityReason}} Set <code>operator.public_url</code> in the configuration file to the public HTTPS address of this operator, then restart it.</p>
 	</div>
 </div>
 {{/unless}}

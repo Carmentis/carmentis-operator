@@ -1,18 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Credential configuration - Carmentis Operator</title>
 	<link rel="stylesheet" href="/admin/static/admin.css">
-	<style>
-		.claims-table input[type="text"] { min-width: 8em; }
-		.claims-table td { vertical-align: top; }
-		.claims-table .small { width: 5em; }
-		.editor-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
-		.editor-row .form-group { margin-bottom: 8px; }
-		.json-editor { font-family: monospace; font-size: 0.85em; }
-	</style>
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
 </head>
 <body>
 	<div class="layout">
@@ -20,11 +13,21 @@
 		<main class="main-content">
 			{{>topbar}}
 			<div class="content-area">
-				{{> breadcrumbs section="Credential issuers" sectionHref="/admin/oid4vci/profiles" item=profile.name itemBase="/admin/oid4vci/profiles" itemId=profile.id action=(ifThen (eq mode "edit") "Edit configuration" "New configuration")}}
-				<h2>{{#if (eq mode "edit")}}Credential configuration <code>{{configuration.configurationId}}</code>{{else}}New credential configuration{{/if}}</h2>
+				{{> breadcrumbs section="Issuers" sectionHref="/admin/oid4vci/profiles" item=profile.name itemBase="/admin/oid4vci/profiles" itemId=profile.id action=(ifThen (eq mode "edit") "Edit configuration" "New configuration")}}
+				<div class="page-header">
+					<div>
+						<h2>{{#if (eq mode "edit")}}{{or configuration.display.[0].name configuration.configurationId}}{{#if locked}} <span class="badge badge-plain" title="The identifier and the type are locked once a credential has been issued">Locked</span>{{/if}}{{else}}New credential configuration{{/if}}</h2>
+						<p class="page-subtitle">{{#if (eq mode "edit")}}<span class="mono">{{configuration.configurationId}}</span> · issued by {{profile.name}}{{else}}A type of credential issued by {{profile.name}}.{{/if}}</p>
+					</div>
+					{{#if canTryOffer}}
+					<div class="page-header-actions">
+						<a href="#try-offer" class="btn">Try an offer</a>
+					</div>
+					{{/if}}
+				</div>
 				{{>flash}}
 				{{#if locked}}
-				<div class="note note-warning" style="margin-bottom: 20px;">
+				<div class="note note-warning">
 					<div class="note-icon">!</div>
 					<div class="note-content">
 						<strong>Credentials have been issued with this configuration</strong>
@@ -33,35 +36,37 @@
 				</div>
 				{{/if}}
 
-				<form method="post" id="configuration-form" action="{{#if (eq mode "edit")}}/admin/oid4vci/profiles/{{profile.id}}/configurations/{{configuration.id}}{{else}}/admin/oid4vci/profiles/{{profile.id}}/configurations{{/if}}">
+				<form method="post" id="configuration-form" class="form-wide" action="{{#if (eq mode "edit")}}/admin/oid4vci/profiles/{{profile.id}}/configurations/{{configuration.id}}{{else}}/admin/oid4vci/profiles/{{profile.id}}/configurations{{/if}}">
 					<div id="configuration-editor" data-locked="{{#if locked}}true{{/if}}" data-proof-algorithms='{{proofAlgorithmsJson}}'></div>
-					<section class="detail-section">
-						<h3>JSON</h3>
-						<p class="schema-field-description">
-							The configuration as JSON, kept in sync with the form above. It can be edited directly
-							(e.g. to paste a configuration from another operator): click "Load the JSON" to refresh the form.
+					<details class="detail-section advanced-card">
+						<summary><h3>JSON</h3></summary>
+						<p class="section-intro">
+							The configuration as JSON, kept in sync with the form above. Edit it directly to paste a configuration
+							from another operator, then click “Load the JSON” to refresh the form.
 						</p>
 						<textarea name="definition" id="definition" rows="14" class="json-editor">{{definitionJson}}</textarea>
-						<p><button type="button" class="btn btn-secondary btn-sm" id="load-json">Load the JSON</button></p>
-					</section>
-					<button type="submit" class="btn btn-primary">Save</button>
-					<a href="/admin/oid4vci/profiles/{{profile.id}}" class="btn btn-secondary">Cancel</a>
+						<p><button type="button" class="btn btn-sm" id="load-json">Load the JSON</button></p>
+					</details>
+					<div class="form-actions form-actions-sticky">
+						<button type="submit" class="btn btn-primary">{{#if (eq mode "edit")}}Save the changes{{else}}Create the configuration{{/if}}</button>
+						<a href="/admin/oid4vci/profiles/{{profile.id}}" class="btn btn-ghost">Cancel</a>
+					</div>
 				</form>
 
 				{{#if (eq mode "edit")}}
-				<section class="detail-section">
+				<section class="detail-section" id="try-offer">
 					<h3>Issue a credential</h3>
-					<p class="text">
-						A third-party server creates offers with its API key:
-					</p>
-					<pre style="white-space: pre-wrap;">POST /api/v1/oid4vci-profiles/{{profile.slug}}/offers
+					<p class="section-intro">Your server creates offers with its API key:</p>
+					<pre>POST /api/v1/oid4vci-profiles/{{profile.slug}}/offers
 Authorization: Bearer &lt;API key&gt;
 Content-Type: application/json
 
 {{offerExample}}</pre>
-					<p class="text">The answer contains the offer link (and its QR code) to give to the wallet, and the transaction code when one is required.</p>
+					<p class="section-intro">The answer contains the offer link (and its QR code) to give to the wallet, and the transaction code when one is required.</p>
 					{{#if canTryOffer}}
+					<hr>
 					<h4>Try it from here</h4>
+					<p class="section-intro">Creates a real offer that you can scan with a wallet.</p>
 					<form method="post" action="/admin/oid4vci/profiles/{{profile.id}}/configurations/{{configuration.id}}/test-offer">
 						<div class="form-group">
 							<label for="claims">Claims (JSON)</label>
@@ -74,7 +79,7 @@ Content-Type: application/json
 						<div class="form-group">
 							<label><input type="checkbox" name="txCode" {{#if configuration.txCodeRequired}}checked{{/if}}> Protect with a transaction code</label>
 						</div>
-						<button type="submit" class="btn btn-secondary">Create a test offer</button>
+						<button type="submit" class="btn btn-primary">Create a test offer</button>
 					</form>
 					{{/if}}
 				</section>

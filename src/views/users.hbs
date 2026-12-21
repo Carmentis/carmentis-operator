@@ -5,6 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Users - Carmentis Operator</title>
 	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
 </head>
 <body>
 	<div class="layout">
@@ -12,38 +13,38 @@
 		<main class="main-content">
 			{{>topbar}}
 			<div class="content-area">
-				<h2>Users</h2>
-				<p class="text">
-					Below are listed users able to access this operator.
-					Users can be added through the invitation process.
-				</p>
-				<p class="text">
-					<a href="/admin/invitations" class="btn btn-primary">Invite new user</a>
-				</p>
+				<div class="page-header">
+					<div>
+						<h2>Users</h2>
+						<p class="page-subtitle">People who can sign in to this administration. New users join through an invitation link.</p>
+					</div>
+					<div class="page-header-actions">
+						<a href="/admin/invitations" class="btn btn-primary">Invite a user</a>
+					</div>
+				</div>
 
 
 
 				{{>flash}}
+				<div class="table-wrap">
 				<table>
 					<thead>
 					<tr>
-						<th>ID</th>
-						<th>Pseudo</th>
+						<th>User</th>
 						<th>Public key</th>
-						<th>Created</th>
-						<th>Actions</th>
+						<th>Joined</th>
+						<th><span class="sr-only">Actions</span></th>
 					</tr>
 					</thead>
 					<tbody>
 					{{#each users}}
 					<tr>
-						<td><code style="word-break: break-all;">{{this.id}}</code></td>
-						<td>{{this.pseudo}}</td>
-						<td><code style="word-break: break-all;">{{this.publicKey}}</code></td>
-						<td>{{this.createdAt}}</td>
-						<td>
-							<form method="post" action="/admin/users/{{this.id}}/delete" style="display:inline;">
-								<button type="submit" class="btn btn-sm btn-danger" data-confirm="Delete user {{this.pseudo}}? This action cannot be undone." {{#if (eq this.id user.sub)}}disabled title="You cannot delete your own account"{{/if}}>Delete</button>
+						<td><div class="cell-identity"><span class="user-avatar" aria-hidden="true">{{this.pseudo.[0]}}</span><div><span class="cell-title">{{this.pseudo}}</span>{{#if (eq this.id ../user.sub)}} <span class="badge badge-plain">You</span>{{/if}}<span class="cell-sub">{{idChip this.id 8 4}}</span></div></div></td>
+						<td>{{idChip this.publicKey 16 6}}</td>
+						<td>{{formatDay this.createdAt}}</td>
+						<td class="actions">
+							<form method="post" action="/admin/users/{{this.id}}/delete">
+								<button type="submit" class="btn btn-sm btn-danger" data-confirm="Delete user {{this.pseudo}}? This action cannot be undone." {{#if (eq this.id ../user.sub)}}disabled title="You cannot delete your own account"{{/if}}>Delete</button>
 							</form>
 						</td>
 					</tr>
@@ -52,6 +53,7 @@
 					{{/each}}
 					</tbody>
 				</table>
+				</div>
 			</div>
 		</main>
 	</div>

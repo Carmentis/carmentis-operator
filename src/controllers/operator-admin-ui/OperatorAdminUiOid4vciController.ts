@@ -13,6 +13,10 @@ import { CredentialConfigurationDefinition } from '../../services/oid4vci/Oid4vc
 import { CREDENTIAL_TEMPLATES, findCredentialTemplate } from '../../services/oid4vci/credentialTemplates';
 import { Oid4vciProfileEntity } from '../../entities/Oid4vciProfileEntity';
 import { Oid4vciCredentialConfigurationEntity } from '../../entities/Oid4vciCredentialConfigurationEntity';
+import { Oid4vciIssuedCredentialEntity } from '../../entities/Oid4vciIssuedCredentialEntity';
+import { Oid4vciOfferEntity } from '../../entities/Oid4vciOfferEntity';
+import { CertificateEntity } from '../../entities/CertificateEntity';
+import { ApiKeyEntity } from '../../entities/ApiKeyEntity';
 import { CredentialOfferScheme, IssuedCredentialStatus } from '../../types/oid4vci';
 import { emptyToUndefined, getErrorMessage, redirectWithFlash } from '../../utils/AdminForm';
 import { OPERATOR_ADMIN_UI_PREFIX } from './OperatorAdminUiController';
@@ -20,6 +24,8 @@ import { OPERATOR_ADMIN_UI_PREFIX } from './OperatorAdminUiController';
 const PROFILES_PATH = `${OPERATOR_ADMIN_UI_PREFIX}/oid4vci/profiles`;
 const TABS = ['configurations', 'offers', 'credentials', 'settings'] as const;
 const DAY = 24 * 3600;
+/** Filters of the issued credentials tab, kept when an action redirects back to it. */
+const CREDENTIAL_FILTERS = ['externalReference', 'status', 'configurationId'] as const;
 
 /**
  * OpenID4VCI issuer profiles: each profile is a credential issuer with its key, its
@@ -42,14 +48,35 @@ export class OperatorAdminUiOid4vciController {
 	@Get()
 	@Render('oid4vci-profiles')
 	async list(@Req() req: Request): Promise<any> {
-		const profiles = await this.profileService.list();
+		const [profiles, keys, certificateCount, apiKeyCount] = await Promise.all([
+			this.profileService.list(),
+			this.keyManagementService.list(),
+			CertificateEntity.count(),
+			ApiKeyEntity.count(),
+		]);
+		const thumbprints = new Map(keys.map(key => [key.id, key.thumbprint]));
+		const issuedCounts = await Promise.all(profiles.map(profile => Oid4vciIssuedCredentialEntity.count({ where: { profileId: profile.id } })));
+		const hasConfiguration = profiles.some(profile => (profile.credentialConfigurations ?? []).some(c => c.enabled));
+		// Path to a first issued credential: shown until every step is done.
+		const steps = [
+			{ title: 'Key', text: 'Signs the credentials.', done: keys.length > 0, href: '/admin/keys/new', action: 'Create a key' },
+			{ title: 'Certificate', text: 'Sent in x5c, required by HAIP.', done: certificateCount > 0, href: '/admin/keys', action: 'Add a certificate' },
+			{ title: 'Issuer', text: 'Publishes the metadata.', done: profiles.length > 0, href: `${PROFILES_PATH}/new`, action: 'Create an issuer' },
+			{ title: 'Configuration', text: 'Declares a credential type.', done: hasConfiguration, href: profiles[0] ? `${PROFILES_PATH}/${profiles[0].id}` : undefined, action: 'Add a configuration' },
+			{ title: 'API key', text: 'Lets your server create offers.', done: apiKeyCount > 0, href: '/admin/api-keys/new', action: 'Create an API key' },
+		];
+		const current = steps.findIndex(step => !step.done);
 		return {
 			...this.page(req),
-			profiles: profiles.map(profile => ({
+			steps: steps.map((step, index) => ({ ...step, current: index === current })),
+			showSteps: current !== -1,
+			profiles: profiles.map((profile, index) => ({
 				...profile,
+				thumbprint: thumbprints.get(profile.privateKeyId),
 				haip: !!profile.certificateId,
 				issuerUrl: this.issuerUrl(profile),
 				enabledConfigurations: (profile.credentialConfigurations ?? []).filter(c => c.enabled).length,
+				issuedCount: issuedCounts[index],
 			})),
 		};
 	}
@@ -104,12 +131,22 @@ export class OperatorAdminUiOid4vciController {
 			status: statusFilter,
 			configurationId: emptyToUndefined(query.configurationId),
 		};
-		const [offers, issued, statusLists, issuerKey] = await Promise.all([
+		const [offers, issued, statusLists, issuerKey, offerCount, credentialCount] = await Promise.all([
 			tab === 'offers' ? this.offerService.listForProfile(id, 100) : [],
 			tab === 'credentials' ? this.issuedCredentialService.list(id, filters, 200) : { items: [], total: 0 },
 			tab === 'settings' ? this.statusListService.listForProfile(id) : [],
 			this.keyManagementService.findEntity(profile.privateKeyId).then(key => this.keyManagementService.describe(key)),
+			Oid4vciOfferEntity.count({ where: { profileId: id } }),
+			Oid4vciIssuedCredentialEntity.count({ where: { profileId: id } }),
 		]);
+		const counts: Record<string, number | undefined> = {
+			configurations: configurations.length,
+			offers: offerCount,
+			credentials: credentialCount,
+		};
+		const returnQuery = new URLSearchParams(
+			CREDENTIAL_FILTERS.flatMap(name => (filters[name] ? [[name, filters[name] as string]] : [])),
+		).toString();
 		const endpoints = this.availability.isAvailable() ? this.metadataService.getEndpoints(profile.slug) : undefined;
 		const publicUrl = this.availability.isAvailable() ? this.availability.getPublicUrl() : undefined;
 		const certificate = profile.certificate
@@ -119,7 +156,9 @@ export class OperatorAdminUiOid4vciController {
 		return {
 			...this.page(req),
 			tab,
-			tabs: TABS.map(name => ({ name, active: name === tab })),
+			tabs: TABS.map(name => ({ name, active: name === tab, count: counts[name] })),
+			returnQuery,
+			hasFilters: returnQuery !== '',
 			profile: { ...profile, haip: !!profile.certificateId, issuerUrl: this.issuerUrl(profile) },
 			issuerKey,
 			certificate,
@@ -335,7 +374,14 @@ export class OperatorAdminUiOid4vciController {
 		@Body() body: Record<string, string>,
 		@Res() res: Response,
 	) {
-		const back = `${PROFILES_PATH}/${id}?tab=credentials${body.returnQuery ? `&${body.returnQuery}` : ''}`;
+		// Only the known filters are kept: the redirection stays on this page.
+		const submitted = new URLSearchParams(body?.returnQuery ?? '');
+		const returnQuery = new URLSearchParams({ tab: 'credentials' });
+		for (const name of CREDENTIAL_FILTERS) {
+			const value = submitted.get(name);
+			if (value) returnQuery.set(name, value);
+		}
+		const back = `${PROFILES_PATH}/${id}?${returnQuery.toString()}`;
 		try {
 			if (action === 'revoke') await this.issuedCredentialService.revoke(id, credentialId);
 			else if (action === 'suspend') await this.issuedCredentialService.suspend(id, credentialId);
