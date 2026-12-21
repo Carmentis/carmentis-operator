@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Keys - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				<h2>Keys</h2>
+				<p class="text">
+					Signature keys of the operator. A key signs the transactions of wallets and the credentials of
+					OpenID4VCI issuers; X.509 certificates can be attached to it. Private keys are stored encrypted
+					and are never displayed.
+				</p>
+				{{>flash}}
+				<table>
+					<thead>
+					<tr>
+						<th>Label</th>
+						<th>Type</th>
+						<th>Algorithm</th>
+						<th>Thumbprint</th>
+						<th>Used by</th>
+						<th>Created</th>
+						<th></th>
+					</tr>
+					</thead>
+					<tbody>
+					{{#each keys}}
+					<tr>
+						<td>{{#if this.label}}{{this.label}}{{else}}<em>Unnamed</em>{{/if}}</td>
+						<td>{{this.keyType}}</td>
+						<td>{{#if this.alg}}{{this.alg}}{{else}}<span class="badge badge-draft" title="{{this.error}}">unavailable</span>{{/if}}</td>
+						<td><code style="word-break: break-all;">{{this.thumbprint}}</code></td>
+						<td>{{this.wallets}} wallet(s), {{this.profiles}} issuer(s), {{this.certificates}} certificate(s)</td>
+						<td>{{this.createdAt}}</td>
+						<td class="action-buttons"><a href="/admin/keys/{{this.id}}" class="btn btn-secondary">Details</a></td>
+					</tr>
+					{{else}}
+					<tr><td colspan="7">No keys yet.</td></tr>
+					{{/each}}
+					</tbody>
+				</table>
+
+				<section class="detail-section">
+					<h3>Generate a key</h3>
+					<form method="post" action="/admin/keys/generate">
+						<div class="form-group">
+							<label for="generate-label">Label</label>
+							<input type="text" id="generate-label" name="label" placeholder="e.g. Diploma issuer 2027">
+						</div>
+						<div class="form-group">
+							<label for="generate-algorithm">Algorithm</label>
+							<select id="generate-algorithm" name="algorithm">
+								{{#each algorithms}}
+								<option value="{{this}}" {{#if (eq this "ES256")}}selected{{/if}}>{{this}}</option>
+								{{/each}}
+							</select>
+							<p class="schema-field-description">ES256 (P-256) is required by HAIP and understood by every wallet. ML-DSA and SLH-DSA are post-quantum.</p>
+						</div>
+						<button type="submit" class="btn btn-primary">Generate</button>
+					</form>
+				</section>
+
+				<section class="detail-section">
+					<h3>Import a key</h3>
+					<form method="post" action="/admin/keys/import">
+						<div class="form-group">
+							<label for="import-label">Label</label>
+							<input type="text" id="import-label" name="label">
+						</div>
+						<div class="form-group choice-cards">
+							<label class="choice-card">
+								<input type="radio" name="format" value="jwk" checked>
+								<span class="choice-card-title">Private JWK</span>
+								<span class="choice-card-description">A JSON Web Key with its private part (EC, OKP, RSA or AKP).</span>
+							</label>
+							<label class="choice-card">
+								<input type="radio" name="format" value="seed">
+								<span class="choice-card-title">Carmentis seed</span>
+								<span class="choice-card-description">A seed and its signature scheme.</span>
+							</label>
+						</div>
+						<div class="form-group">
+							<label for="import-jwk">Private JWK</label>
+							<textarea id="import-jwk" name="jwk" rows="6" placeholder='{"kty":"EC","crv":"P-256","x":"…","y":"…","d":"…"}'></textarea>
+						</div>
+						<div class="form-group">
+							<label for="import-seed">Seed</label>
+							<input type="text" id="import-seed" name="seed" autocomplete="off">
+						</div>
+						<div class="form-group">
+							<label for="import-scheme">Signature scheme of the seed</label>
+							<select id="import-scheme" name="schemeId">
+								{{#each seedSchemes}}
+								<option value="{{this.id}}">{{this.name}}</option>
+								{{/each}}
+							</select>
+						</div>
+						<button type="submit" class="btn btn-primary">Import</button>
+					</form>
+				</section>
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+</body>
+</html>

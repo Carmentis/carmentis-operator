@@ -10,6 +10,22 @@ export abstract class AbstractOperatorConfig {
 		return this.config.operator.port
 	}
 
+	/**
+	 * Returns the public base URL of the operator (without trailing slash), as reached by wallets,
+	 * or `undefined` when none is configured.
+	 */
+	getPublicUrl(): string | undefined {
+		return this.config.operator.public_url;
+	}
+
+	/**
+	 * Returns the OpenID4VCI issuance settings.
+	 */
+	getOid4vciConfig(): { statusListTtlSeconds: number, statusListValiditySeconds: number, cleanupCronExpression: string } {
+		const { statusListTtlSeconds, statusListValiditySeconds, cleanupCronExpression } = this.config.operator.oid4vci;
+		return { statusListTtlSeconds, statusListValiditySeconds, cleanupCronExpression };
+	}
+
 	getCorsConfig() {
 		return this.config.operator.cors;
 	}

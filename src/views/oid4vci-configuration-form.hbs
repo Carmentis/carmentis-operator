@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Credential configuration - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<style>
+		.claims-table input[type="text"] { min-width: 8em; }
+		.claims-table td { vertical-align: top; }
+		.claims-table .small { width: 5em; }
+		.editor-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+		.editor-row .form-group { margin-bottom: 8px; }
+		.json-editor { font-family: monospace; font-size: 0.85em; }
+	</style>
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				{{> breadcrumbs section="Credential issuers" sectionHref="/admin/oid4vci/profiles" item=profile.name itemBase="/admin/oid4vci/profiles" itemId=profile.id action=(ifThen (eq mode "edit") "Edit configuration" "New configuration")}}
+				<h2>{{#if (eq mode "edit")}}Credential configuration <code>{{configuration.configurationId}}</code>{{else}}New credential configuration{{/if}}</h2>
+				{{>flash}}
+				{{#if locked}}
+				<div class="note note-warning" style="margin-bottom: 20px;">
+					<div class="note-icon">!</div>
+					<div class="note-content">
+						<strong>Credentials have been issued with this configuration</strong>
+						<p>Its identifier and its type (vct) cannot change anymore. The other changes apply to the next issuances only.</p>
+					</div>
+				</div>
+				{{/if}}
+
+				<form method="post" id="configuration-form" action="{{#if (eq mode "edit")}}/admin/oid4vci/profiles/{{profile.id}}/configurations/{{configuration.id}}{{else}}/admin/oid4vci/profiles/{{profile.id}}/configurations{{/if}}">
+					<div id="configuration-editor" data-locked="{{#if locked}}true{{/if}}" data-proof-algorithms='{{proofAlgorithmsJson}}'></div>
+					<section class="detail-section">
+						<h3>JSON</h3>
+						<p class="schema-field-description">
+							The configuration as JSON, kept in sync with the form above. It can be edited directly
+							(e.g. to paste a configuration from another operator): click "Load the JSON" to refresh the form.
+						</p>
+						<textarea name="definition" id="definition" rows="14" class="json-editor">{{definitionJson}}</textarea>
+						<p><button type="button" class="btn btn-secondary btn-sm" id="load-json">Load the JSON</button></p>
+					</section>
+					<button type="submit" class="btn btn-primary">Save</button>
+					<a href="/admin/oid4vci/profiles/{{profile.id}}" class="btn btn-secondary">Cancel</a>
+				</form>
+
+				{{#if (eq mode "edit")}}
+				<section class="detail-section">
+					<h3>Issue a credential</h3>
+					<p class="text">
+						A third-party server creates offers with its API key:
+					</p>
+					<pre style="white-space: pre-wrap;">POST /api/v1/oid4vci-profiles/{{profile.slug}}/offers
+Authorization: Bearer &lt;API key&gt;
+Content-Type: application/json
+
+{{offerExample}}</pre>
+					<p class="text">The answer contains the offer link (and its QR code) to give to the wallet, and the transaction code when one is required.</p>
+					{{#if canTryOffer}}
+					<h4>Try it from here</h4>
+					<form method="post" action="/admin/oid4vci/profiles/{{profile.id}}/configurations/{{configuration.id}}/test-offer">
+						<div class="form-group">
+							<label for="claims">Claims (JSON)</label>
+							<textarea id="claims" name="claims" rows="8" class="json-editor">{{offerClaimsJson}}</textarea>
+						</div>
+						<div class="form-group">
+							<label for="externalReference">Reference</label>
+							<input type="text" id="externalReference" name="externalReference" value="admin-test">
+						</div>
+						<div class="form-group">
+							<label><input type="checkbox" name="txCode" {{#if configuration.txCodeRequired}}checked{{/if}}> Protect with a transaction code</label>
+						</div>
+						<button type="submit" class="btn btn-secondary">Create a test offer</button>
+					</form>
+					{{/if}}
+				</section>
+				{{/if}}
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+	<script src="/admin/static/oid4vci.js"></script>
+</body>
+</html>

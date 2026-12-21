@@ -39,7 +39,17 @@
 		</a>
 		</div>
 
+		<div class="nav-section-label">Credentials</div>
+		<a href="/admin/oid4vci/profiles" class="nav-link {{#if (eq currentSection "oid4vci")}}active{{/if}}">
+			<span class="nav-icon"><img src="/admin/static/icons/package.svg" alt=""></span>
+			Issuers (OpenID4VCI)
+		</a>
+
 		<div class="nav-section-label">Access</div>
+		<a href="/admin/keys" class="nav-link {{#if (eq currentSection "keys")}}active{{/if}}">
+			<span class="nav-icon"><img src="/admin/static/icons/key.svg" alt=""></span>
+			Keys
+		</a>
 		<a href="/admin/api-keys" class="nav-link {{#if (eq currentSection "api-keys")}}active{{/if}}">
 			<span class="nav-icon"><img src="/admin/static/icons/key.svg" alt=""></span>
 			API Keys

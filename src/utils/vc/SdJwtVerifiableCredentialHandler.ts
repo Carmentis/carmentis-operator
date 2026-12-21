@@ -10,6 +10,7 @@ import {
 } from '../../dto/vc/SdJwtVerifiableCredentialVerificationRequestDto';
 import { SdJwtCredentialVerificationResultDto } from '../../dto/vc/SdJwtCredentialVerificationResultDto';
 import { IVerifiablePresentationHandler } from './IVerifiablePresentationHandler';
+import { SdJwtIssuerKeyResolver, SdJwtIssuerKeyResolverOptions } from './SdJwtIssuerKeyResolver';
 
 export interface SdJwtVerifiableCredentialVerificationResponseDto extends SdJwtCredentialVerificationResultDto {
 	parsedCredential: object;
@@ -17,6 +18,16 @@ export interface SdJwtVerifiableCredentialVerificationResponseDto extends SdJwtC
 }
 
 export class SdJwtVerifiableCredentialHandler implements IVerifiableCredentialHandler, IVerifiablePresentationHandler {
+	private readonly issuerKeyResolver: SdJwtIssuerKeyResolver;
+
+	/**
+	 * Issuers are identified by a did:jwk or by an https URL (key published in their JWT VC
+	 * Issuer Metadata, e.g. the OpenID4VCI issuers of an operator).
+	 */
+	constructor(options: SdJwtIssuerKeyResolverOptions = {}) {
+		this.issuerKeyResolver = new SdJwtIssuerKeyResolver(options);
+	}
+
 	async verifyCredentialRequest(request: SdJwtVerifiableCredentialVerificationRequestDto): Promise<SdJwtVerifiableCredentialVerificationResponseDto> {
 		// ensure we support the sd-jwt
 		const { credential, expectedSubject } = request;
@@ -51,7 +62,7 @@ export class SdJwtVerifiableCredentialHandler implements IVerifiableCredentialHa
 					throw new Error('Issuer is not trusted');
 				}
 
-				return this.convertIssuerToSdJwtVerifier(issuer);
+				return this.issuerKeyResolver.verifierFor(issuer, credential);
 			})
 			// if not provided, raise an exception
 			.otherwise(() => { throw new Error('Issuer is not provided') })
@@ -61,7 +72,7 @@ export class SdJwtVerifiableCredentialHandler implements IVerifiableCredentialHa
 			hasher: digest,
 			hashAlg: 'sha-256',
 			verifier: issuerVerifier,
-			statusVerifier: issuerVerifier,
+			statusVerifier: this.issuerKeyResolver.statusListVerifier(String(payload.iss)),
 		});
 		const requiredClaimKeys = request.requiredClaimKeys ?? [];
 		const verificationResult = await instance.safeVerify(credential, {
@@ -107,7 +118,7 @@ export class SdJwtVerifiableCredentialHandler implements IVerifiableCredentialHa
 					throw new Error('Issuer is not trusted');
 				}
 
-				return this.convertIssuerToSdJwtVerifier(issuer);
+				return this.issuerKeyResolver.verifierFor(issuer, credential);
 			})
 			// if not provided, raise an exception
 			.otherwise(() => { throw new Error('Issuer is not provided') })
@@ -124,7 +135,7 @@ export class SdJwtVerifiableCredentialHandler implements IVerifiableCredentialHa
 			hasher: digest,
 			hashAlg: 'sha-256',
 			verifier: issuerVerifier,
-			statusVerifier: issuerVerifier,
+			statusVerifier: this.issuerKeyResolver.statusListVerifier(String(payload.iss)),
 			kbVerifier: subjectVerifier,
 		});
 		const requiredClaimKeys = request.requiredClaimKeys ?? [];
@@ -135,16 +146,6 @@ export class SdJwtVerifiableCredentialHandler implements IVerifiableCredentialHa
 		});
 
 		return this.constructResponseFromVerificationResult(parsedCredential, claims, verificationResult)
-	}
-
-	private async convertIssuerToSdJwtVerifier(party: string) {
-		// The issuer is expected to be identified by a did:jwk, whose key (EC, OKP, RSA, ...)
-		// is decoded by the SDK so that the matching signature algorithm is used.
-		if (!party.startsWith('did:jwk:')) {
-			throw new Error(`Unsupported issuer identifier "${party}": expected a did:jwk`);
-		}
-		const pk = await CryptoUtils.decodePublicSignatureKey(party);
-		return CryptoUtils.createSdJwtVerifierFromPublicKey(pk);
 	}
 
 	private async convertSubjectToSdJwtVerifier(party: string) {

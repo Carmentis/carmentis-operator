@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Credential offer - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				{{> breadcrumbs section="Credential issuers" sectionHref="/admin/oid4vci/profiles" item=profile.name itemBase="/admin/oid4vci/profiles" itemId=profile.id action="Test offer"}}
+				<h2>Credential offer</h2>
+				<p class="text">Scan the QR code with a wallet, or open the link on the device of the wallet. The offer expires on {{offer.expiresAt}}.</p>
+				<p><img src="{{offer.qrCodeDataUrl}}" alt="QR code of the credential offer" width="320" height="320"></p>
+				{{#if offer.txCode}}
+				<dl class="detail-list">
+					<dt>Transaction code</dt><dd><code style="font-size: 1.6em; letter-spacing: 0.2em;">{{offer.txCode}}</code></dd>
+				</dl>
+				<p class="schema-field-description">In production the third party gives this code to the user through another channel (e.g. SMS, e-mail).</p>
+				{{/if}}
+				<dl class="detail-list">
+					<dt>Offer link</dt><dd><a href="{{offer.offerUri}}"><code style="word-break: break-all;">{{offer.offerUri}}</code></a> <button class="btn btn-secondary btn-sm" data-copy-text="{{offer.offerUri}}">Copy</button></dd>
+					<dt>Offer ID</dt><dd><code>{{offer.offerId}}</code></dd>
+				</dl>
+				<p>
+					<a href="/admin/oid4vci/profiles/{{profile.id}}?tab=offers" class="btn btn-secondary">See the offers</a>
+					<a href="/admin/oid4vci/profiles/{{profile.id}}/configurations/{{configuration.id}}/edit" class="btn btn-secondary">Back to the configuration</a>
+				</p>
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+</body>
+</html>

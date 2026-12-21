@@ -10,6 +10,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import cookieParser from 'cookie-parser';
 import hbs = require('hbs');
+import { registerAdminUiHelpers } from './utils/AdminUiHelpers';
 
 async function bootstrap() {
 
@@ -67,6 +68,7 @@ async function bootstrap() {
 	hbs.registerPartials(join(viewsDir, 'partials'));
 	hbs.registerHelper('eq', (a: unknown, b: unknown) => a === b);
 	hbs.registerHelper('gt', (a: number, b: number) => a > b);
+	registerAdminUiHelpers(hbs);
 
 
 	// Serve static assets

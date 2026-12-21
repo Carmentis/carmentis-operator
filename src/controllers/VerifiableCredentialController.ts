@@ -11,6 +11,7 @@ import {
 } from '../utils/vc/SdJwtVerifiableCredentialHandler';
 import { SdJwtCredentialVerificationResultDto } from '../dto/vc/SdJwtCredentialVerificationResultDto';
 import { API_V1 } from '../api/ApiVersion';
+import { OperatorConfigService } from '../config/services/operator-config.service';
 
 @ApiSecurity('api-key')
 @ApiTags('Verifiable Credentials')
@@ -18,6 +19,13 @@ import { API_V1 } from '../api/ApiVersion';
 export class VerifiableCredentialController {
 
 	private logger = new Logger();
+
+	constructor(private readonly config: OperatorConfigService) {}
+
+	/** https issuers only, except in dev mode (local OpenID4VCI issuers). */
+	private createHandler() {
+		return new SdJwtVerifiableCredentialHandler({ allowHttp: this.config.isRunningInDevMode() });
+	}
 
 	@ApiOperation({
 		summary: 'Verify an SD-JWT verifiable credential',
@@ -33,7 +41,7 @@ export class VerifiableCredentialController {
 		@Body() verificationRequest: SdJwtVerifiableCredentialVerificationRequestDto
 	): Promise<SdJwtCredentialVerificationResultDto> {
 		try {
-			const handler = new SdJwtVerifiableCredentialHandler();
+			const handler = this.createHandler();
 			return await handler.verifyCredentialRequest(verificationRequest);
 		} catch (error) {
 			this.logger.error(`Error verifying credential: ${error}`);
@@ -55,7 +63,7 @@ export class VerifiableCredentialController {
 		@Body() verificationRequest: SdJwtVerifiablePresentationVerificationRequestDto
 	): Promise<SdJwtCredentialVerificationResultDto> {
 		try {
-			const handler = new SdJwtVerifiableCredentialHandler();
+			const handler = this.createHandler();
 			return await handler.verifyPresentationRequest(verificationRequest);
 		} catch (error) {
 			this.logger.error(`Error verifying credential: ${error}`);

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>{{profile.name}} - Credential issuer - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<style>
+		.tabs { display: flex; gap: 4px; border-bottom: 1px solid #e5e7eb; margin: 16px 0; }
+		.tabs a { padding: 8px 14px; border-radius: 6px 6px 0 0; color: inherit; text-decoration: none; }
+		.tabs a.active { background: #f0fdf4; border: 1px solid #e5e7eb; border-bottom-color: #f0fdf4; margin-bottom: -1px; font-weight: 600; }
+		.template-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+		.template-card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; }
+	</style>
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				{{> breadcrumbs section="Credential issuers" sectionHref="/admin/oid4vci/profiles" item=profile.name}}
+				<div class="page-header">
+					<h2>
+						{{profile.name}}
+						{{#if profile.haip}}<span class="badge badge-published">HAIP</span>{{else}}<span class="badge badge-draft" title="No certificate: the credentials are not signed with x5c">not HAIP</span>{{/if}}
+						{{#unless profile.enabled}}<span class="badge badge-draft">disabled</span>{{/unless}}
+					</h2>
+					<div class="page-header-actions">
+						<a href="/admin/oid4vci/profiles" class="btn btn-secondary">Back to list</a>
+						<a href="/admin/oid4vci/profiles/{{profile.id}}/edit" class="btn btn-primary">Edit</a>
+					</div>
+				</div>
+				{{>oid4vciUnavailable}}
+				{{>flash}}
+				{{#if certificate}}{{#if certificate.expired}}
+				<div class="note note-warning" style="margin-bottom: 20px;"><div class="note-icon">!</div><div class="note-content"><strong>Certificate expired</strong><p>The issuer cannot issue credentials anymore. Create or import a new certificate on the <a href="/admin/keys/{{profile.privateKeyId}}">key page</a>, then select it in the issuer settings.</p></div></div>
+				{{else}}{{#if certificate.expiringSoon}}
+				<div class="note note-warning" style="margin-bottom: 20px;"><div class="note-icon">!</div><div class="note-content"><strong>Certificate expiring soon</strong><p>It expires on {{certificate.notAfter}}. Renew it on the <a href="/admin/keys/{{profile.privateKeyId}}">key page</a>.</p></div></div>
+				{{/if}}{{/if}}{{/if}}
+
+				<dl class="detail-list">
+					<dt>Issuer identifier</dt><dd>{{#if profile.issuerUrl}}<code style="word-break: break-all;">{{profile.issuerUrl}}</code>{{else}}Unavailable{{/if}}</dd>
+					<dt>Signature</dt><dd>{{issuerKey.alg}} — <a href="/admin/keys/{{profile.privateKeyId}}">{{#if issuerKey.label}}{{issuerKey.label}}{{else}}key{{/if}}</a>{{#if certificate}}, certificate {{certificate.subject}}{{/if}}</dd>
+					<dt>Offer API</dt><dd><code>POST {{apiPath}}</code> (API key, see <a href="/swagger">Swagger</a>)</dd>
+				</dl>
+
+				<nav class="tabs">
+					{{#each tabs}}
+					<a href="/admin/oid4vci/profiles/{{../profile.id}}?tab={{this.name}}" class="{{#if this.active}}active{{/if}}">{{capitalize this.name}}</a>
+					{{/each}}
+				</nav>
+
+				{{#if (eq tab "configurations")}}
+				<section class="detail-section">
+					<h3>Credential configurations</h3>
+					<table>
+						<thead><tr><th>Identifier</th><th>Name</th><th>Type (vct)</th><th>Claims</th><th>State</th><th></th></tr></thead>
+						<tbody>
+						{{#each configurations}}
+						<tr>
+							<td><code>{{this.configurationId}}</code></td>
+							<td>{{this.displayName}}</td>
+							<td><code style="word-break: break-all;">{{this.vct}}</code></td>
+							<td>{{this.claimCount}}</td>
+							<td>{{#if this.enabled}}enabled{{else}}disabled{{/if}}{{#if this.hasIssued}} <span class="badge badge-published" title="Identifier and vct are locked">issued</span>{{/if}}</td>
+							<td class="action-buttons">
+								<a href="/admin/oid4vci/profiles/{{../profile.id}}/configurations/{{this.id}}/edit" class="btn btn-secondary">Edit</a>
+								<form method="post" action="/admin/oid4vci/profiles/{{../profile.id}}/configurations/{{this.id}}/toggle" style="display:inline;">
+									<button type="submit" class="btn btn-secondary">{{#if this.enabled}}Disable{{else}}Enable{{/if}}</button>
+								</form>
+								{{#unless this.hasIssued}}
+								<form method="post" action="/admin/oid4vci/profiles/{{../profile.id}}/configurations/{{this.id}}/delete" style="display:inline;">
+									<button type="submit" class="btn btn-danger" data-confirm="Delete this configuration?">Delete</button>
+								</form>
+								{{/unless}}
+							</td>
+						</tr>
+						{{else}}
+						<tr><td colspan="6">No credential configuration yet: start from a template or from scratch.</td></tr>
+						{{/each}}
+						</tbody>
+					</table>
+					<h4>New configuration</h4>
+					<div class="template-cards">
+						<div class="template-card">
+							<strong>Blank</strong>
+							<p class="schema-field-description">Declare your own claims.</p>
+							<a href="/admin/oid4vci/profiles/{{profile.id}}/configurations/new" class="btn btn-primary btn-sm">Start</a>
+						</div>
+						{{#each templates}}
+						<div class="template-card">
+							<strong>{{this.name}}</strong>
+							<p class="schema-field-description">{{this.description}}</p>
+							<a href="/admin/oid4vci/profiles/{{../profile.id}}/configurations/new?template={{this.id}}" class="btn btn-secondary btn-sm">Use this template</a>
+						</div>
+						{{/each}}
+					</div>
+				</section>
+				{{/if}}
+
+				{{#if (eq tab "offers")}}
+				<section class="detail-section">
+					<h3>Credential offers</h3>
+					<p class="text">The 100 most recent offers. Pending claims are deleted once the credential is issued or the offer expires.</p>
+					<table>
+						<thead><tr><th>Created</th><th>Configuration</th><th>Reference</th><th>Code</th><th>State</th><th>Expires</th></tr></thead>
+						<tbody>
+						{{#each offers}}
+						<tr>
+							<td>{{this.createdAt}}</td>
+							<td><code>{{this.configuration.configurationId}}</code></td>
+							<td>{{this.externalReference}}</td>
+							<td>{{#if this.txCodeHash}}yes{{else}}no{{/if}}</td>
+							<td>{{this.state}}</td>
+							<td>{{this.expiresAt}}</td>
+						</tr>
+						{{else}}
+						<tr><td colspan="6">No offer yet.</td></tr>
+						{{/each}}
+						</tbody>
+					</table>
+				</section>
+				{{/if}}
+
+				{{#if (eq tab "credentials")}}
+				<section class="detail-section">
+					<h3>Issued credentials</h3>
+					<form method="get" action="/admin/oid4vci/profiles/{{profile.id}}" class="action-buttons-inline">
+						<input type="hidden" name="tab" value="credentials">
+						<div class="form-group">
+							<label for="externalReference">Reference</label>
+							<input type="text" id="externalReference" name="externalReference" value="{{filters.externalReference}}">
+						</div>
+						<div class="form-group">
+							<label for="status">Status</label>
+							<select id="status" name="status">
+								<option value="">All</option>
+								{{#each statuses}}<option value="{{this}}" {{#if (eq this ../filters.status)}}selected{{/if}}>{{this}}</option>{{/each}}
+							</select>
+						</div>
+						<div class="form-group">
+							<label for="configurationId">Configuration</label>
+							<select id="configurationId" name="configurationId">
+								<option value="">All</option>
+								{{#each configurations}}<option value="{{this.id}}" {{#if (eq this.id ../filters.configurationId)}}selected{{/if}}>{{this.configurationId}}</option>{{/each}}
+							</select>
+						</div>
+						<button type="submit" class="btn btn-secondary">Filter</button>
+					</form>
+					<p class="text">{{issuedTotal}} credential(s){{#if (gt issuedTotal 200)}}, the 200 most recent are shown{{/if}}. Only metadata is kept: the claims of the credentials are never stored.</p>
+					<table>
+						<thead><tr><th>Issued</th><th>Configuration</th><th>Reference</th><th>Holder key</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+						<tbody>
+						{{#each issued}}
+						<tr>
+							<td>{{this.issuedAt}}<br><code style="font-size: 0.8em;">{{this.id}}</code></td>
+							<td><code>{{this.configuration.configurationId}}</code></td>
+							<td>{{this.externalReference}}</td>
+							<td><code style="word-break: break-all; font-size: 0.8em;">{{this.holderJwkThumbprint}}</code></td>
+							<td>{{this.expiresAt}}</td>
+							<td>{{#if (eq this.status "valid")}}<span class="badge badge-published">valid</span>{{else}}<span class="badge badge-draft">{{this.status}}</span>{{/if}}</td>
+							<td class="action-buttons">
+								{{#if (eq this.status "valid")}}
+								<form method="post" action="/admin/oid4vci/profiles/{{../profile.id}}/credentials/{{this.id}}/suspend" style="display:inline;"><button type="submit" class="btn btn-secondary">Suspend</button></form>
+								{{/if}}
+								{{#if (eq this.status "suspended")}}
+								<form method="post" action="/admin/oid4vci/profiles/{{../profile.id}}/credentials/{{this.id}}/reactivate" style="display:inline;"><button type="submit" class="btn btn-secondary">Reactivate</button></form>
+								{{/if}}
+								{{#unless (eq this.status "revoked")}}
+								<form method="post" action="/admin/oid4vci/profiles/{{../profile.id}}/credentials/{{this.id}}/revoke" style="display:inline;"><button type="submit" class="btn btn-danger" data-confirm="Revoke this credential? A revocation is definitive.">Revoke</button></form>
+								{{/unless}}
+							</td>
+						</tr>
+						{{else}}
+						<tr><td colspan="7">No credential.</td></tr>
+						{{/each}}
+						</tbody>
+					</table>
+				</section>
+				{{/if}}
+
+				{{#if (eq tab "settings")}}
+				<section class="detail-section">
+					<h3>Settings</h3>
+					<dl class="detail-list">
+						<dt>Identifier</dt><dd><code>{{profile.slug}}</code></dd>
+						<dt>Offer link scheme</dt><dd><code>{{profile.offerScheme}}://</code></dd>
+						<dt>DPoP</dt><dd>{{#if profile.dpopRequired}}required{{else}}optional{{/if}}</dd>
+						<dt>Wallet attestation</dt><dd>{{#if profile.walletAttestationRequired}}required{{else}}not required{{/if}}</dd>
+						<dt>Default offer validity</dt><dd>{{profile.preAuthorizedCodeTtlSeconds}} s</dd>
+					</dl>
+				</section>
+				{{#if wellKnown}}
+				<section class="detail-section">
+					<h3>Published metadata</h3>
+					<dl class="detail-list">
+						<dt>Credential issuer</dt><dd><a href="{{wellKnown.credentialIssuer}}" target="_blank" rel="noopener"><code style="word-break: break-all;">{{wellKnown.credentialIssuer}}</code></a></dd>
+						<dt>Authorization server</dt><dd><a href="{{wellKnown.authorizationServer}}" target="_blank" rel="noopener"><code style="word-break: break-all;">{{wellKnown.authorizationServer}}</code></a></dd>
+						<dt>JWT VC issuer</dt><dd><a href="{{wellKnown.jwtVcIssuer}}" target="_blank" rel="noopener"><code style="word-break: break-all;">{{wellKnown.jwtVcIssuer}}</code></a></dd>
+					</dl>
+				</section>
+				{{/if}}
+				<section class="detail-section">
+					<h3>Status lists</h3>
+					<table>
+						<thead><tr><th>List</th><th>Used indexes</th><th>Created</th></tr></thead>
+						<tbody>
+						{{#each statusLists}}
+						<tr><td><code>{{this.id}}</code></td><td>{{this.allocatedCount}} / {{this.size}}</td><td>{{this.createdAt}}</td></tr>
+						{{else}}
+						<tr><td colspan="3">No status list yet: one is created with the first credential.</td></tr>
+						{{/each}}
+						</tbody>
+					</table>
+				</section>
+				<div class="danger-zone">
+					<h3>{{#if profile.enabled}}Disable{{else}}Enable{{/if}} the issuer</h3>
+					<p>A disabled issuer refuses new offers and credential requests; its metadata and status lists stay published, so that the credentials it issued can still be verified.</p>
+					<form method="post" action="/admin/oid4vci/profiles/{{profile.id}}/toggle">
+						<button type="submit" class="btn {{#if profile.enabled}}btn-danger{{else}}btn-primary{{/if}}">{{#if profile.enabled}}Disable{{else}}Enable{{/if}}</button>
+					</form>
+					<h3>Delete the issuer</h3>
+					<p>Only an issuer that has never issued a credential can be deleted.</p>
+					<form method="post" action="/admin/oid4vci/profiles/{{profile.id}}/delete">
+						<button type="submit" class="btn btn-danger" data-confirm="Delete this issuer and its configurations?">Delete</button>
+					</form>
+				</div>
+				{{/if}}
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+</body>
+</html>

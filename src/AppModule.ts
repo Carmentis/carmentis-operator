@@ -81,6 +81,22 @@ import { ResolutionProofToPdf } from './utils/pdf/ResolutionProofToPdf';
 import { WalletController } from './controllers/wallet/WalletController';
 import { WalletApplicationController } from './controllers/wallet/WalletApplicationController';
 import { WalletOrganizationController } from './controllers/wallet/WalletOrganizationController';
+import { KeyManagementService } from './services/KeyManagementService';
+import { CertificateService } from './services/CertificateService';
+import { Oid4vciAvailabilityService } from './services/oid4vci/Oid4vciAvailabilityService';
+import { Oid4vciCredentialSchemaService } from './services/oid4vci/Oid4vciCredentialSchemaService';
+import { Oid4vciProfileService } from './services/oid4vci/Oid4vciProfileService';
+import { Oid4vciMetadataService } from './services/oid4vci/Oid4vciMetadataService';
+import { Oid4vciStatusListService } from './services/oid4vci/Oid4vciStatusListService';
+import { Oid4vciOfferService } from './services/oid4vci/Oid4vciOfferService';
+import { Oid4vciIssuanceService } from './services/oid4vci/Oid4vciIssuanceService';
+import { Oid4vciIssuedCredentialService } from './services/oid4vci/Oid4vciIssuedCredentialService';
+import { Oid4vciCleanupService } from './services/oid4vci/Oid4vciCleanupService';
+import { Oid4vciWellKnownController } from './controllers/oid4vci/Oid4vciWellKnownController';
+import { Oid4vciProtocolController } from './controllers/oid4vci/Oid4vciProtocolController';
+import { Oid4vciApiController } from './controllers/Oid4vciApiController';
+import { OperatorAdminUiKeyController } from './controllers/operator-admin-ui/OperatorAdminUiKeyController';
+import { OperatorAdminUiOid4vciController } from './controllers/operator-admin-ui/OperatorAdminUiOid4vciController';
 
 @Module({
 	imports: [
@@ -147,6 +163,17 @@ import { WalletOrganizationController } from './controllers/wallet/WalletOrganiz
 		ProofService,
 		ResolverHandler,
 		ResolutionProofToPdf,
+		KeyManagementService,
+		CertificateService,
+		Oid4vciAvailabilityService,
+		Oid4vciCredentialSchemaService,
+		Oid4vciProfileService,
+		Oid4vciMetadataService,
+		Oid4vciStatusListService,
+		Oid4vciOfferService,
+		Oid4vciIssuanceService,
+		Oid4vciIssuedCredentialService,
+		Oid4vciCleanupService,
 
 		// pipes
 		WalletByIdPipe,
@@ -178,6 +205,8 @@ import { WalletOrganizationController } from './controllers/wallet/WalletOrganiz
 		OperatorAdminUiUserController,
 		OperatorAdminUiApiKeyController,
 		OperatorAdminUiDashboardController,
+		OperatorAdminUiKeyController,
+		OperatorAdminUiOid4vciController,
 
 		// additional controllers
 		ChainController,
@@ -194,6 +223,9 @@ import { WalletOrganizationController } from './controllers/wallet/WalletOrganiz
 		WalletApplicationController,
 		WalletController,
 		PdfController,
+		Oid4vciApiController,
+		Oid4vciWellKnownController,
+		Oid4vciProtocolController,
 	]
 })
 export class AppModule implements NestModule, OnApplicationBootstrap {

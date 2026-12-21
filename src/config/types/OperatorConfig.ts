@@ -11,6 +11,17 @@ export const ConfigSchema = z.object({
 		dev: z.boolean().default(false).describe("Allow the operator to run in developer mode."),
 		port: z.number().default(3000)
 			.describe("Port where the operator listens for incoming requests."),
+		public_url: z.string().optional()
+			.refine((value) => {
+				if (value === undefined) return true;
+				try {
+					return ['http:', 'https:'].includes(new URL(value.trim()).protocol);
+				} catch {
+					return false;
+				}
+			}, "The public URL must be a valid http(s) URL.")
+			.transform((value) => value === undefined ? undefined : new URL(value.trim()).toString().replace(/\/+$/, ''))
+			.describe("Public base URL under which wallets reach the operator (e.g. https://operator.example.com). Required by the OpenID4VCI credential issuance: without it the feature is disabled. Must be https, except in dev mode."),
 
 		admin: z.object({
 			jwt: z.object({
@@ -108,6 +119,23 @@ export const ConfigSchema = z.object({
 					.describe("Version of the Wallet Authentication Protocol (WAP) used to obtain wallet information and signatures."),
 			}).prefault({}),
 		}).prefault({}).describe("Protocols configuration."),
+
+		oid4vci: z.object({
+			statusListTtlSeconds: z.number().int().positive().default(300)
+				.describe("How long, in seconds, wallets and verifiers may cache a status list token (ttl claim)."),
+			statusListValiditySeconds: z.number().int().positive().default(86400)
+				.describe("Validity, in seconds, of a status list token (exp claim). Tokens are re-signed before they expire."),
+			cleanupCronExpression: z.string().default('*/5 * * * *')
+				.refine((expression) => {
+					try {
+						new CronTime(expression);
+						return true;
+					} catch {
+						return false;
+					}
+				}, "Invalid cron expression.")
+				.describe("Cron expression defining how often expired credential offers and nonces are purged."),
+		}).prefault({}).describe("OpenID4VCI credential issuance settings."),
 
 		kms: z.object({
 			servers: z.array(z.object({

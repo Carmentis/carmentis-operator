@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Credential issuers - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				<h2>Credential issuers (OpenID4VCI)</h2>
+				<p class="text">
+					Each issuer issues SD-JWT verifiable credentials to wallets with OpenID for Verifiable Credential
+					Issuance (pre-authorized code flow, HAIP). A third-party server holding an API key creates the
+					credential offers; the issued credentials can be suspended and revoked.
+				</p>
+				{{>oid4vciUnavailable}}
+				{{>flash}}
+				<p>
+					{{#if available}}
+					<a href="/admin/oid4vci/profiles/new" class="btn btn-primary">New issuer</a>
+					{{else}}
+					<button class="btn btn-primary" disabled>New issuer</button>
+					{{/if}}
+				</p>
+				<table>
+					<thead>
+					<tr>
+						<th>Name</th>
+						<th>Issuer identifier</th>
+						<th>Configurations</th>
+						<th>Compliance</th>
+						<th>State</th>
+						<th></th>
+					</tr>
+					</thead>
+					<tbody>
+					{{#each profiles}}
+					<tr>
+						<td>{{this.name}}</td>
+						<td><code style="word-break: break-all;">{{#if this.issuerUrl}}{{this.issuerUrl}}{{else}}…/oid4vci/{{this.slug}}{{/if}}</code></td>
+						<td>{{this.enabledConfigurations}}</td>
+						<td>{{#if this.haip}}<span class="badge badge-published">HAIP</span>{{else}}<span class="badge badge-draft" title="No certificate: the credentials are not signed with x5c">not HAIP</span>{{/if}}</td>
+						<td>{{#if this.enabled}}enabled{{else}}disabled{{/if}}</td>
+						<td class="action-buttons"><a href="/admin/oid4vci/profiles/{{this.id}}" class="btn btn-secondary">Open</a></td>
+					</tr>
+					{{else}}
+					<tr><td colspan="6">No issuer yet.</td></tr>
+					{{/each}}
+					</tbody>
+				</table>
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+</body>
+</html>
