@@ -29,13 +29,13 @@
 						{{#if enabledTemplates.length}}
 						<a href="/admin/oid4vp/profiles/{{profile.id}}/templates/{{enabledTemplates.[0].id}}/edit#try" class="btn btn-primary">Try a presentation</a>
 						{{else}}
-						<a href="/admin/oid4vp/profiles/{{profile.id}}?tab=templates#new-template" class="btn btn-primary">New template</a>
+						<a href="/admin/oid4vp/profiles/{{profile.id}}/templates/new" class="btn btn-primary">New template</a>
 						{{/if}}
 						<details class="menu">
 							<summary class="btn menu-trigger" aria-label="More actions">&middot;&middot;&middot;</summary>
 							<div class="menu-panel">
 								<a href="/admin/oid4vp/profiles/{{profile.id}}/edit" class="menu-item">Edit the verifier</a>
-								<a href="/admin/oid4vp/profiles/{{profile.id}}?tab=templates#new-template" class="menu-item">New template</a>
+								<a href="/admin/oid4vp/profiles/{{profile.id}}/templates/new" class="menu-item">New template</a>
 								<a href="/admin/keys/{{profile.privateKeyId}}" class="menu-item">Open the signing key</a>
 								<div class="menu-separator"></div>
 								<form method="post" action="/admin/oid4vp/profiles/{{profile.id}}/toggle">
@@ -180,9 +180,9 @@
 				</div>
 				{{/if}}
 				<section class="detail-section" id="new-template">
-					<h3>{{#if templates.length}}New template{{else}}Declare what you ask for{{/if}}</h3>
-					<p class="section-intro">A template is a named DCQL query: the credentials and claims a wallet must present. Your server refers to it by its identifier, or sends its own DCQL query.</p>
-					<p><a href="/admin/oid4vp/profiles/{{profile.id}}/templates/new" class="btn">Choose a starting point</a></p>
+					<h3>{{#if templates.length}}Add another template{{else}}Declare what you ask for{{/if}}</h3>
+					<p class="section-intro">A template is a named DCQL query: the credentials and claims a wallet must present. A verifier can have as many templates as needed, each with its own identifier; your server chooses one per request (<code>templateId</code>), or sends its own DCQL query.</p>
+					<p><a href="/admin/oid4vp/profiles/{{profile.id}}/templates/new" class="btn btn-primary">New template</a></p>
 				</section>
 				{{/if}}
 

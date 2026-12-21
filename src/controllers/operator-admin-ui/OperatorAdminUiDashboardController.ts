@@ -115,7 +115,7 @@ export class OperatorAdminUiDashboardController {
 				todos.push({ level: 'warning', title: `${verifier.name}: no trusted issuer`, text: 'Every presentation is rejected until the verifier trusts at least one issuer.', href: `${link}?tab=trust`, action: 'Choose the issuers' });
 			}
 			if (!(verifier.templates ?? []).some(template => template.enabled)) {
-				todos.push({ level: 'warning', title: `${verifier.name}: no presentation template`, text: 'Declare what the verifier asks for, or let your server send its own DCQL queries.', href: `${link}?tab=templates#new-template`, action: 'Add a template' });
+				todos.push({ level: 'warning', title: `${verifier.name}: no presentation template`, text: 'Declare what the verifier asks for, or let your server send its own DCQL queries.', href: `${link}/templates/new`, action: 'Add a template' });
 			}
 		}
 		if ((active.length > 0 || activeVerifiers.length > 0) && apiKeyCount === 0) {
