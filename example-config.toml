@@ -1,54 +1,30 @@
 
 [operator]
 
-# URL of the node to interact with the blockchain.
-node_url = ...
+# Allow the operator to run in developer mode.
+# dev = false # optional
 
-# Used port where the operator listens
+# Port where the operator listens for incoming requests.
 # port = 3000 # optional
 
-[operator.workspace.jwt]
+# Public base URL under which wallets reach the operator (e.g. https://operator.example.com).
+# Required by the OpenID4VCI credential issuance: without it the feature is disabled.
+# Must be https, except in dev mode.
+# public_url = "https://operator.example.com" # optional
 
-# JWT secret used to authenticate users when interacting with the Workspace API.
+[operator.admin.jwt]
+# Secret key used for signing the JWT tokens of the admin UI.
 # secret = ... # optional
+# Validity duration in seconds of the generated JWT tokens.
+# tokenValidity = 28800 # optional
 
-# Validity of the JWT secret
-# tokenValidity = "8h" # optional
+[operator.admin.desk]
+# URL of the Carmentis relay used to reach the Carmentis Desk wallet during authentication.
+# relayUrl = "https://relay.testnet.carmentis.io" # optional
 
-[operator.workspace.graphql]
-
-# Enable graphql debug mode.
-# debug = true # optional
-
-[operator.swagger]
-# path = "swagger" # optional
-
-[operator.cors]
-# origin = "*" # optional
-# methods = "GET,POST,PUT,DELETE,OPTIONS" # optional
-
-[operator.database.encryption]
-# algorithm = "chacha20-poly1305" # optional
-# iv_length = 12 # optional
-# encryption_key = ... # optional
-# allow_encryption_key_generation = true # optional
-
-[operator.database.postgresql]
-user = ...
-password = ...
-database = ...
-url = ...
-port = ...
-
-[operator.database.mysql]
-user = ...
-password = ...
-database = ...
-url = ...
-port = ...
-
-[operator.database.sqlite]
-database = ...
+[operator.admin.invitation]
+# Validity duration in seconds of the invitation links.
+# expirySeconds = 86400 # optional
 
 [operator.anchoring]
 # Cron expression defining how often submitted anchor requests are checked against the indexer.
@@ -56,13 +32,58 @@ database = ...
 # Delay in seconds after which a submitted anchor request not found in the indexer is marked as failed.
 # submittedTimeoutSeconds = 600 # optional
 
+[operator.swagger]
+# path = "swagger" # optional
+
+[operator.cors]
+# origin = "*" # optional
+# methods = "GET,POST,PUT,DELETE,OPTIONS,PATCH" # optional
+
+[operator.database.encryption]
+# algorithm = "chacha20-poly1305" # optional
+# iv_length = 12 # optional
+# encryption_key = ... # optional
+# allow_encryption_key_generation = true # optional
+
+# One database among postgresql, mysql and sqlite (sqlite "operator.db" by default).
+
+# [operator.database.postgresql]
+# user = ...
+# password = ...
+# database = ...
+# url = ...
+# port = 5432
+
+# [operator.database.mysql]
+# user = ...
+# password = ...
+# database = ...
+# url = ...
+# port = 3306
+
+[operator.database.sqlite]
+# Path to the SQLite database file (relative to paths.home).
+database = "operator.db"
+
 [operator.protocols.wap]
 # version = "v0" # optional
 
-[operator.paths]
-# home = "/home/gamarcadet/git/carmentis-operator/operator" # optional
-# init_token = "admin-token.txt" # optional
+[operator.oid4vci]
+# How long, in seconds, wallets and verifiers may cache a status list token (ttl claim).
+# statusListTtlSeconds = 300 # optional
+# Validity, in seconds, of a status list token (exp claim). Tokens are re-signed before they expire.
+# statusListValiditySeconds = 86400 # optional
+# Cron expression defining how often expired credential offers and nonces are purged.
+# cleanupCronExpression = "*/5 * * * *" # optional
 
+[operator.kms]
+# Carmentis KMS servers that can hold the key of a wallet.
+# servers = [{ name = "Carmentis KMS", url = "https://kms.example.com" }] # optional
+
+[operator.paths]
+# Base directory for all relative paths (default: ./operator).
+# home = "/var/lib/carmentis-operator" # optional
+# init_token = "admin-token.txt" # optional
 # Path where database encryption key is stored.
 # db_encryption_key = "db-encryption-key.txt" # optional
 # jwt_secret = "jwt-secret.txt" # optional
