@@ -79,6 +79,13 @@ export abstract class AbstractOperatorConfig {
 		}
 	}
 
+	/**
+	 * Returns the maximum size of a JSON request body, in the format accepted by body-parser (e.g. '20mb').
+	 */
+	getJsonBodyLimit(): string {
+		return this.config.operator.http.json_body_limit;
+	}
+
 	getSwaggerPath(): string {
 		return this.config.operator.swagger.path;
 	}

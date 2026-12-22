@@ -37,7 +37,11 @@ export class ResolutionProofToPdf {
         const proof = resolutionProof.proof;
         const representations = report.representations;
         const representationOptions = options.representations ?? { select: RepresentationSelectionEnum.ALL };
-        const markdown = await RepresentationProcessor.toMarkdown(proof.resolvedJson, representations, representationOptions);
+        const markdown = await RepresentationProcessor.toMarkdown(
+            proof.resolvedJson,
+            representations,
+            representationOptions
+        );
 
         // process markdown
         const codec = new InjectionCodec;

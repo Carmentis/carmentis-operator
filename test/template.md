@@ -1,5 +1,9 @@
 # File-Sign Delivery Receipt
 
+Date 1: {{ "December 22, 2026" | date }}
+
+Date 2: {{ "December 1, 2026" | date: "%-d %B" }}
+
 {% assign sa = sending.sender.sendingApproval %}{% assign ra = reception.recipient.receptionApproval %}{% assign cert = fileSignCert.x509Chain[0] %}
 Message #**{{ sa.messageId }}** sent by **{{ sa.senderEmail }}** to **{{ sa.recipientEmail }}** {% if ra %}{% endif %}.
 

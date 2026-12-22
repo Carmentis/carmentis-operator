@@ -36,7 +36,12 @@ import { Utils } from '@cmts-dev/carmentis-sdk-core';
     const json = fs.readFileSync("./data.json").toString();
     const data = JSON.parse(json);
     data.seal = sealBase64;
-    const liquidProcessor = new LiquidProcessor(codec);
+    const liquidOptions = {
+        "locale": "fr-FR",
+        "timezoneOffset": "Europe/Paris",
+        "dateFormat": "%d/%m/%Y"
+    };
+    const liquidProcessor = new LiquidProcessor(codec, liquidOptions);
     const markdown = await liquidProcessor.render(template, data);
 
     let pdf = await mdToPdf.render(markdown);

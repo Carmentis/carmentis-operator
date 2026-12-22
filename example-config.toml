@@ -32,6 +32,9 @@
 # Delay in seconds after which a submitted anchor request not found in the indexer is marked as failed.
 # submittedTimeoutSeconds = 600 # optional
 
+[operator.http]
+# json_body_limit = "20mb" # optional, max JSON request body size (PDFs are sent as base64 data URLs)
+
 [operator.swagger]
 # path = "swagger" # optional
 
