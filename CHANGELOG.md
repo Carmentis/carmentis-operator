@@ -1,3 +1,18 @@
+# [2.2.0](https://github.com/Carmentis/carmentis-operator/compare/v2.1.1...v2.2.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **admin:** open the template creation page from the New template links ([8b9f513](https://github.com/Carmentis/carmentis-operator/commit/8b9f513a6b421759b5833c3287fc65fb49e03097))
+
+
+### Features
+
+* **admin:** redesign the administration interface ([b9453c1](https://github.com/Carmentis/carmentis-operator/commit/b9453c11213cd5ae6a5203168008d608c1c1bace))
+* issue verifiable credentials with OpenID4VCI ([d38308a](https://github.com/Carmentis/carmentis-operator/commit/d38308a662ba4c4b470f1aeb43019b291a06f5d2))
+* journal the microblocks published from the operator ([797ebec](https://github.com/Carmentis/carmentis-operator/commit/797ebec46ed2d59c4a673a44504d25a94895e763))
+* verify credential presentations with OpenID4VP ([b9cd941](https://github.com/Carmentis/carmentis-operator/commit/b9cd94123859d97fa0de1eb43b7282428af33f9f))
+
 ## [2.1.1](https://github.com/Carmentis/carmentis-operator/compare/v2.1.0...v2.1.1) (2026-12-15)
 
 
