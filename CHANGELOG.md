@@ -1,3 +1,10 @@
+## [2.2.1](https://github.com/Carmentis/carmentis-operator/compare/v2.2.0...v2.2.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* updated carmentis-sdk-templating version, increased the maximum upload size limit ([9f2573e](https://github.com/Carmentis/carmentis-operator/commit/9f2573e7fb0dc69b1daad748944f8e919d95f448))
+
 # [2.2.0](https://github.com/Carmentis/carmentis-operator/compare/v2.1.1...v2.2.0) (2026-12-22)
 
 
