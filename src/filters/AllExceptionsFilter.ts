@@ -48,7 +48,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
 				? exceptionResponse
 				: { message: exceptionResponse };
 		} else if (exception instanceof Error) {
-			console.error("Error:", exception.stack);
+			// Errors raised by express middlewares (e.g. body-parser's 413 "request entity too large")
+			// are not HttpExceptions but carry their own client-error status: keep it instead of answering 500.
+			const clientStatus = AllExceptionsFilter.getClientErrorStatus(exception);
+			if (clientStatus !== undefined) {
+				this.logger.warn(`${clientStatus} on ${path}: ${exception.message}`);
+				status = clientStatus;
+			} else {
+				console.error("Error:", exception.stack);
+			}
 			errorResponse = {
 				message: exception.message || 'Internal server error',
 			};
@@ -62,5 +70,18 @@ export class AllExceptionsFilter implements ExceptionFilter {
 		} else {
 			throw new BadRequestException(errorResponse);
 		}
+	}
+
+	/**
+	 * Returns the 4xx status carried by a non-Nest error (http-errors convention used by body-parser),
+	 * or undefined when the error has none.
+	 */
+	private static getClientErrorStatus(error: Error): number | undefined {
+		const { status, statusCode } = error as Error & { status?: unknown, statusCode?: unknown };
+		const candidate = typeof status === 'number' ? status : statusCode;
+		if (typeof candidate === 'number' && candidate >= 400 && candidate < 500) {
+			return candidate;
+		}
+		return undefined;
 	}
 }

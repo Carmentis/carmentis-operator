@@ -61,6 +61,11 @@ export const ConfigSchema = z.object({
 				.describe("Delay in seconds after which a submitted anchor request not found in the indexer is considered failed."),
 		}).prefault({}).describe("Anchor request settings."),
 
+		http: z.object({
+			json_body_limit: z.string().default('20mb')
+				.describe("Maximum size of a JSON request body (e.g. '20mb', '500kb'). Requests over this size are rejected with 413. Large enough for PDFs sent as base64 data URLs."),
+		}).prefault({}).describe("HTTP server configuration."),
+
 		swagger: z.object({
 			path: z.string().default('swagger')
 				.describe("Path under which Swagger UI and API docs are served."),

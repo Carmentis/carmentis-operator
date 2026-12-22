@@ -32,6 +32,12 @@ async function bootstrap() {
 	}
 
 
+	// Raise the JSON body limit (express defaults to 100kb): PDF routes receive files as base64 data URLs.
+	// Registered before init, so Nest's default JSON parser is replaced rather than stacked.
+	const jsonBodyLimit = operatorConfig.getJsonBodyLimit();
+	app.useBodyParser('json', { limit: jsonBodyLimit });
+	logger.log(`JSON body limit: ${jsonBodyLimit}`);
+
 	// Set the cors config
 	const corsConfig = operatorConfig.getCorsConfig();
 	logger.log(`cors: origin: ${corsConfig.origin}, methods: ${corsConfig.methods}`);
