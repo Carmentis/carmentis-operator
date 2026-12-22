@@ -6,7 +6,8 @@ import { API_PREFIX } from './ApiVersion';
  *
  * The global prefix would apply to every controller, so the routes that are not part of the
  * public API (the landing redirect, the admin UI mounted under `/admin`, and the OpenID4VCI
- * endpoints under `/oid4vci`, `/oid4vp` and `/.well-known`) are excluded.
+ * endpoints under `/oid4vci`, `/oid4vp` and `/.well-known`, and the Carmentis Desk pages under
+ * `/desk`) are excluded.
  * Versioning is opt-in per controller (no default version), which keeps those routes
  * unversioned.
  */
@@ -22,6 +23,8 @@ export function configureApiVersioning(app: INestApplication) {
 			{ path: 'oid4vci/{*path}', method: RequestMethod.ALL },
 			// OpenID4VP: wallet-facing request objects and response endpoints
 			{ path: 'oid4vp/{*path}', method: RequestMethod.ALL },
+			// Carmentis Desk: pages where the users answer the interactions
+			{ path: 'desk/{*path}', method: RequestMethod.ALL },
 		],
 	});
 	app.enableVersioning({ type: VersioningType.URI });

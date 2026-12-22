@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Interaction - {{client.name}} - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				{{> breadcrumbs section="Carmentis Desk" sectionHref="/admin/desk/clients" item=client.name itemBase="/admin/desk/clients" itemId=client.id action="Interaction"}}
+				<div class="page-header">
+					<div>
+						<h2>Interaction
+							{{#if (eq interaction.status "completed")}}<span class="badge badge-success">Completed</span>{{/if}}
+							{{#if (eq interaction.status "awaiting")}}<span class="badge badge-warning">Awaiting</span>{{/if}}
+							{{#if (eq interaction.status "rejected")}}<span class="badge badge-danger">Rejected</span>{{/if}}
+							{{#if (eq interaction.status "expired")}}<span class="badge badge-plain">Expired</span>{{/if}}
+						</h2>
+						<p class="page-subtitle">{{idChip interaction.interactionId 8 6}} · <span class="mono">{{interaction.type}}</span>{{#if interaction.externalReference}} · reference {{interaction.externalReference}}{{/if}}</p>
+					</div>
+					<div class="page-header-actions"><a href="/admin/desk/clients/{{client.id}}" class="btn">Back to the client</a></div>
+				</div>
+				{{>flash}}
+
+				{{#if page}}
+				<section class="detail-section" id="awaiting" data-status-url="/admin/desk/clients/{{client.id}}/interactions/{{interaction.interactionId}}/status">
+					<h3>Waiting for the user</h3>
+					<p class="section-intro">Open the page of the interaction (this is the page your server sends its users to), or scan its QR code on another device, and answer with Carmentis Desk. It expires on {{formatDate interaction.expiresAt}}; this page refreshes once it is answered.</p>
+					<p><a href="{{page.url}}" class="btn btn-primary" id="open-interaction">Open the page of the interaction</a></p>
+					<p><img src="{{page.qrCodeDataUrl}}" alt="QR code of the interaction page" width="320" height="320"></p>
+					<p class="muted small" id="desk-progress">{{#if interaction.openedAt}}The page has been opened.{{else}}The page has not been opened yet.{{/if}}</p>
+				</section>
+				{{/if}}
+
+				{{#if (eq interaction.status "rejected")}}
+				<div class="note note-danger">
+					<div class="note-icon" aria-hidden="true">!</div>
+					<div class="note-content">
+						<strong>Rejected: <span class="mono">{{interaction.rejectionReason}}</span></strong>
+						{{#if interaction.rejectionDetails}}<p>{{interaction.rejectionDetails}}</p>{{/if}}
+					</div>
+				</div>
+				{{/if}}
+
+				<div class="identity-strip">
+					<div class="identity-strip-item"><span class="identity-strip-label">Created</span><span class="identity-strip-value">{{formatDate interaction.createdAt}}</span></div>
+					<div class="identity-strip-item"><span class="identity-strip-label">Opened</span><span class="identity-strip-value">{{#if interaction.openedAt}}{{formatDate interaction.openedAt}}{{else}}<span class="muted">—</span>{{/if}}</span></div>
+					<div class="identity-strip-item"><span class="identity-strip-label">Answered</span><span class="identity-strip-value">{{#if interaction.answeredAt}}{{formatDate interaction.answeredAt}}{{else}}<span class="muted">—</span>{{/if}}</span></div>
+					<div class="identity-strip-item"><span class="identity-strip-label">User</span><span class="identity-strip-value">{{#if interaction.subject}}{{idChip interaction.subject 16 8}}{{else}}<span class="muted">—</span>{{/if}}</span></div>
+				</div>
+
+				{{#if resultJson}}
+				<section class="detail-section">
+					<h3>Verified result</h3>
+					<pre id="interaction-result">{{resultJson}}</pre>
+				</section>
+				{{/if}}
+				<details class="detail-section advanced-card">
+					<summary><h3>What your server receives</h3></summary>
+					<p class="section-intro"><code>GET /api/v1/desk-clients/{{client.slug}}/interactions/{{interaction.interactionId}}</code></p>
+					<pre>{{apiJson}}</pre>
+				</details>
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+	<script src="/admin/static/desk-admin.js"></script>
+</body>
+</html>

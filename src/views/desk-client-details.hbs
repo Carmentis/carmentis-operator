@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Desk client - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				{{> breadcrumbs section="Carmentis Desk" sectionHref="/admin/desk/clients" item=client.name}}
+				<div class="page-header">
+					<div>
+						<h2>{{client.name}}</h2>
+						<p class="page-subtitle">{{#if client.enabled}}<span class="badge badge-success">Active</span>{{else}}<span class="badge">Disabled</span>{{/if}} <span class="mono">{{client.slug}}</span></p>
+					</div>
+					<div class="page-header-actions"><a href="/admin/desk/clients/{{client.id}}/edit" class="btn">Edit</a></div>
+				</div>
+				{{#if unavailabilityReason}}
+				<div class="note note-warning" style="margin-bottom: 20px;">
+					<div class="note-icon">!</div>
+					<div class="note-content"><strong>Carmentis Desk interactions are disabled</strong><p>{{unavailabilityReason}}</p></div>
+				</div>
+				{{/if}}
+				{{>flash}}
+
+				<div class="grid-2">
+					<section class="detail-section">
+						<h3>Settings</h3>
+						<dl class="detail-list">
+							<dt>Shown in Desk as</dt><dd>{{client.displayName}}</dd>
+							<dt>Functions</dt><dd>{{#each client.typeTitles}}{{this}}<br>{{/each}}</dd>
+							<dt>Validity</dt><dd>{{client.interactionTtlSeconds}} seconds by default</dd>
+							<dt>Redirect URIs</dt><dd>{{#if client.allowedRedirectUris.length}}{{#each client.allowedRedirectUris}}<span class="mono">{{this}}</span><br>{{/each}}{{else}}<span class="muted">None</span>{{/if}}</dd>
+						</dl>
+					</section>
+					<section class="detail-section">
+						<h3>From your server</h3>
+						<p class="section-intro">Create an interaction with an API key, send the user to its <code>interactionUrl</code>, then read the result.</p>
+						<dl class="detail-list">
+							<dt>Create</dt><dd>{{idChip (concat "POST " apiBase) 40 10}}</dd>
+							<dt>Read</dt><dd>{{idChip (concat "GET " apiBase "/{interactionId}") 40 10}}</dd>
+							<dt>Documentation</dt><dd><a href="/swagger">API reference</a>, section <em>Carmentis Desk</em></dd>
+						</dl>
+					</section>
+				</div>
+
+				{{#if client.oidcEnabled}}
+				<section class="detail-section">
+					<div class="section-header">
+						<h3>OpenID Connect</h3>
+						<form method="post" action="/admin/desk/clients/{{client.id}}/oidc-secret">
+							<button type="submit" class="btn btn-sm" data-confirm="Generate a new secret? The current one stops working at once.">New secret</button>
+						</form>
+					</div>
+					{{#if oidc}}
+					<dl class="detail-list">
+						<dt>Issuer</dt><dd>{{idChip oidc.issuer 40 10}}</dd>
+						<dt>Discovery</dt><dd>{{idChip oidc.discoveryUrl 40 10}}</dd>
+						<dt>client_id</dt><dd class="mono">{{client.slug}}</dd>
+						<dt>Authentication</dt><dd><span class="mono">client_secret_basic</span>, PKCE (S256) required</dd>
+						<dt>Scopes</dt><dd class="mono">{{oidc.scope}}</dd>
+						<dt>User identifier</dt><dd>{{#if (eq client.oidcSubjectType "pairwise")}}Pairwise{{else}}Public{{/if}}</dd>
+						<dt>Redirect URIs</dt><dd>{{#each client.oidcRedirectUris}}<span class="mono">{{this}}</span><br>{{/each}}</dd>
+					</dl>
+					{{else}}
+					<p class="muted">OpenID Connect is disabled until a public URL is configured.</p>
+					{{/if}}
+				</section>
+				{{/if}}
+
+				<section class="detail-section" id="try">
+					<h3>Try it</h3>
+					{{#if canTry}}
+					<p class="section-intro">Creates an interaction as your server would (reference <span class="mono">admin-test</span>), then follow it live: open its page and answer with Carmentis Desk.</p>
+					<div class="grid-2">
+						{{#if tryTypes.authentication}}
+						<form method="post" action="/admin/desk/clients/{{client.id}}/try">
+							<input type="hidden" name="type" value="authentication">
+							<h4>Sign in</h4>
+							<p class="schema-field-description">The user proves they hold a key.</p>
+							<button type="submit" class="btn btn-primary">Try a sign-in</button>
+						</form>
+						{{/if}}
+						{{#if tryTypes.jsonSignature}}
+						<form method="post" action="/admin/desk/clients/{{client.id}}/try">
+							<input type="hidden" name="type" value="json-signature">
+							<h4>JSON signature</h4>
+							<div class="form-group"><label for="try-purpose">Purpose</label><input type="text" id="try-purpose" name="purpose" value="Test from the operator"></div>
+							<div class="form-group"><label for="try-payload">Data to sign (JSON)</label><textarea id="try-payload" name="payload" rows="4" class="mono">{{examplePayload}}</textarea></div>
+							<button type="submit" class="btn btn-primary">Try a signature</button>
+						</form>
+						{{/if}}
+					</div>
+					{{else}}
+					<p class="muted">{{#if client.enabled}}Configure a public URL to try the interactions.{{else}}Enable the client to try it.{{/if}}</p>
+					{{/if}}
+				</section>
+
+				<h3 class="section-title">Interactions <span class="muted small">({{interactionTotal}})</span></h3>
+				<form method="get" class="action-buttons-inline">
+					<div class="form-group"><label for="externalReference">External reference</label><input type="text" id="externalReference" name="externalReference" value="{{filters.externalReference}}"></div>
+					<div class="form-group">
+						<label for="status">Status</label>
+						<select id="status" name="status">
+							<option value="">All</option>
+							{{#each statuses}}<option value="{{this}}" {{#if (eq this ../filters.status)}}selected{{/if}}>{{this}}</option>{{/each}}
+						</select>
+					</div>
+					<div class="form-group"><label>&nbsp;</label><button type="submit" class="btn btn-secondary">Filter</button></div>
+				</form>
+				{{#if interactions.length}}
+				<div class="table-wrap">
+					<table>
+						<thead>
+						<tr><th>Created</th><th>Type</th><th>Status</th><th>User</th><th>External reference</th></tr>
+						</thead>
+						<tbody>
+						{{#each interactions}}
+						<tr>
+							<td><a href="/admin/desk/clients/{{../client.id}}/interactions/{{this.interactionId}}">{{formatDate this.createdAt}}</a></td>
+							<td class="mono">{{this.type}}</td>
+							<td>
+								{{#if (eq this.status "completed")}}<span class="badge badge-success">Completed</span>{{/if}}
+								{{#if (eq this.status "awaiting")}}<span class="badge badge-warning">Awaiting</span>{{/if}}
+								{{#if (eq this.status "rejected")}}<span class="badge badge-danger" title="{{this.rejectionDetails}}">Rejected</span> <span class="muted small mono">{{this.rejectionReason}}</span>{{/if}}
+								{{#if (eq this.status "expired")}}<span class="badge badge-plain">Expired</span>{{/if}}
+							</td>
+							<td>{{#if this.subject}}{{idChip this.subject 18 8}}{{else}}<span class="muted">—</span>{{/if}}</td>
+							<td>{{#if this.externalReference}}<span class="mono">{{this.externalReference}}</span>{{else}}<span class="muted">—</span>{{/if}}</td>
+						</tr>
+						{{/each}}
+						</tbody>
+					</table>
+				</div>
+				{{else}}
+				<p class="muted">No interaction{{#if filters.status}} with this status{{/if}} yet.</p>
+				{{/if}}
+
+				<div class="danger-zone">
+					<h3>{{#if client.enabled}}Disable{{else}}Enable{{/if}} the client</h3>
+					<p>A disabled client cannot create interactions. Past interactions stay readable.</p>
+					<form method="post" action="/admin/desk/clients/{{client.id}}/toggle">
+						<button type="submit" class="btn {{#if client.enabled}}btn-danger{{else}}btn-primary{{/if}}">{{#if client.enabled}}Disable the client{{else}}Enable the client{{/if}}</button>
+					</form>
+					<hr>
+					<h3>Delete the client</h3>
+					<p>Deletes the client and all its interactions, with their results.</p>
+					<form method="post" action="/admin/desk/clients/{{client.id}}/delete">
+						<button type="submit" class="btn btn-danger" data-confirm="Delete this client and all its interactions?">Delete the client</button>
+					</form>
+				</div>
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+</body>
+</html>

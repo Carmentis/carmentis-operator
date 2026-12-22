@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Carmentis Desk - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				<div class="page-header">
+					<div>
+						<h2>Carmentis Desk</h2>
+						<p class="page-subtitle">
+							Each client is a server of yours that asks users to authenticate or to sign data with Carmentis Desk.
+							It creates interactions with an API key, sends the user to the page of the interaction, then reads the verified result.
+						</p>
+					</div>
+					<div class="page-header-actions"><a href="/admin/desk/clients/new" class="btn btn-primary">New client</a></div>
+				</div>
+				{{#if unavailabilityReason}}
+				<div class="note note-warning" style="margin-bottom: 20px;">
+					<div class="note-icon">!</div>
+					<div class="note-content"><strong>Carmentis Desk interactions are disabled</strong><p>{{unavailabilityReason}}</p></div>
+				</div>
+				{{/if}}
+				{{>flash}}
+
+				{{#if clients.length}}
+				<div class="table-wrap">
+					<table>
+						<thead>
+						<tr>
+							<th>Client</th>
+							<th>Shown in Desk as</th>
+							<th>Functions</th>
+							<th>Interactions</th>
+							<th>Status</th>
+							<th><span class="sr-only">Actions</span></th>
+						</tr>
+						</thead>
+						<tbody>
+						{{#each clients}}
+						<tr>
+							<td>
+								<a href="/admin/desk/clients/{{this.id}}" class="cell-title">{{this.name}}</a>
+								<span class="cell-sub">{{this.slug}}</span>
+							</td>
+							<td>{{this.displayName}}</td>
+							<td>{{#each this.typeTitles}}<span class="badge badge-plain">{{this}}</span> {{/each}}</td>
+							<td>{{this.interactionCount}}{{#if this.interactionCount}} <span class="muted small">({{this.completedCount}} completed)</span>{{/if}}</td>
+							<td>{{#if this.enabled}}<span class="badge badge-success">Active</span>{{else}}<span class="badge">Disabled</span>{{/if}}</td>
+							<td class="actions"><a href="/admin/desk/clients/{{this.id}}" class="btn btn-sm">Open</a></td>
+						</tr>
+						{{/each}}
+						</tbody>
+					</table>
+				</div>
+				{{else}}
+				<div class="empty-state">
+					<h3>No client yet</h3>
+					<p>Create a client for each application that signs users in or asks them to sign data with Carmentis Desk.</p>
+					<a href="/admin/desk/clients/new" class="btn btn-primary">Create a client</a>
+				</div>
+				{{/if}}
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+</body>
+</html>

@@ -42,6 +42,12 @@
 			Verifiers
 		</a>
 
+		<div class="nav-section-label">Carmentis Desk</div>
+		<a href="/admin/desk/clients" class="nav-link {{#if (eq currentSection "desk")}}active{{/if}}" {{#if (eq currentSection "desk")}}aria-current="page"{{/if}}>
+			<span class="nav-icon" style="--icon: url(/admin/static/icons/user.svg)"></span>
+			Desk clients
+		</a>
+
 		<div class="nav-section-label">Security</div>
 		<a href="/admin/keys" class="nav-link {{#if (eq currentSection "keys")}}active{{/if}}" {{#if (eq currentSection "keys")}}aria-current="page"{{/if}}>
 			<span class="nav-icon" style="--icon: url(/admin/static/icons/key.svg)"></span>

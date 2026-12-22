@@ -6,6 +6,7 @@ import getPort, { portNumbers } from 'get-port';
 import { OperatorConfigService } from './config/services/operator-config.service';
 import { AllExceptionsFilter } from './filters/AllExceptionsFilter';
 import { configureApiVersioning } from './api/configureApiVersioning';
+import { mountOidcProvider } from './services/oidc/OidcProviderService';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import cookieParser from 'cookie-parser';
@@ -55,6 +56,9 @@ async function bootstrap() {
 
 	// Cookie parser middleware for session support
 	app.use(cookieParser());
+
+	// OpenID Connect provider ("Sign in with Carmentis Desk"), served under /oidc
+	mountOidcProvider(app);
 
 	// HBS view engine setup.
 	// Views/public/assets are copied into dist/ at build time by nest-cli.json's

@@ -54,6 +54,7 @@ async function authenticateWithDesk(challengeUrl, verifyUrl, relayUrl, extraBody
 				id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
 				method: '/v1/auth/pk',
 				params: {
+					// must match DESK_AUTH_ORIGIN (CarmentisDeskAuthService): signed back as the `aud` claim
 					origin: "Carmentis Operator",
 					challenge: challenge,
 					sigMethod: "canonical-json",

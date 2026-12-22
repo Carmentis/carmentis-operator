@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="referrer" content="no-referrer">
+	<title>{{title}} - {{clientName}}</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body class="login-page">
+	<div class="login-container">
+		<div class="login-card"
+			id="desk-interaction"
+			data-interaction-id="{{interactionId}}"
+			data-relay-url="{{relayUrl}}"
+			data-title="{{title}}"
+			{{#if rpcRequestJson}}data-rpc-request="{{rpcRequestJson}}"{{/if}}
+			{{#if redirectUrl}}data-redirect-url="{{redirectUrl}}"{{/if}}>
+			<img src="/admin/static/assets/img/carmentis.svg" alt="Carmentis" class="login-logo">
+			<h1>{{title}}</h1>
+			<p style="color: var(--color-text-secondary);">Requested by <strong>{{clientName}}</strong></p>
+
+			<div class="flash flash-error" id="desk-interaction-error" style="display:none;"></div>
+			<div class="flash flash-success" id="desk-interaction-done" style="display:none;"></div>
+
+			{{#if awaiting}}
+			<div id="desk-interaction-actions">
+				<button type="button" id="desk-open-btn" class="btn btn-primary btn-block">Open Carmentis Desk</button>
+				<button type="button" id="desk-decline-btn" class="btn btn-secondary btn-block" style="margin-top: .5rem;">Decline</button>
+			</div>
+			<p style="margin-top: 1rem; font-size: 12px; color: var(--color-text-secondary);">
+				Carmentis Desk shows you what is requested before you approve it.
+			</p>
+			{{else}}
+			<div class="flash" id="desk-interaction-closed">This request is {{status}}.</div>
+			{{#if redirectUrl}}<p><a href="{{redirectUrl}}">Back to {{clientName}}</a></p>{{/if}}
+			{{/if}}
+		</div>
+	</div>
+	{{#if awaiting}}
+	<script src="https://unpkg.com/@cmts-dev/carmentis-desk-connect-js@2.1.1/dist/index.umd.cjs"></script>
+	<script src="/admin/static/carmentis-desk-interaction.js"></script>
+	{{/if}}
+</body>
+</html>

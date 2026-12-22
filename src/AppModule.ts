@@ -108,6 +108,23 @@ import { Oid4vpPresentationService } from './services/oid4vp/Oid4vpPresentationS
 import { OperatorAdminUiOid4vpController } from './controllers/operator-admin-ui/OperatorAdminUiOid4vpController';
 import { OperatorAdminUiKeyController } from './controllers/operator-admin-ui/OperatorAdminUiKeyController';
 import { OperatorAdminUiOid4vciController } from './controllers/operator-admin-ui/OperatorAdminUiOid4vciController';
+import { DESK_INTERACTION_HANDLERS } from './services/desk/DeskInteractionHandler';
+import { DeskAuthenticationHandler } from './services/desk/handlers/DeskAuthenticationHandler';
+import { DeskJsonSignatureHandler } from './services/desk/handlers/DeskJsonSignatureHandler';
+import { DeskClientService } from './services/desk/DeskClientService';
+import { DeskInteractionService } from './services/desk/DeskInteractionService';
+import { DeskApiController } from './controllers/DeskApiController';
+import { DeskInteractionPageController } from './controllers/desk/DeskInteractionPageController';
+import { OperatorAdminUiDeskController } from './controllers/operator-admin-ui/OperatorAdminUiDeskController';
+import { OidcProviderService } from './services/oidc/OidcProviderService';
+import { OidcInteractionService } from './services/oidc/OidcInteractionService';
+import { OidcInteractionController } from './controllers/oidc/OidcInteractionController';
+
+/**
+ * Functions of Carmentis Desk offered through the operator. To offer a new one, implement a
+ * `DeskInteractionHandler` and add it here.
+ */
+const DESK_HANDLERS = [DeskAuthenticationHandler, DeskJsonSignatureHandler];
 
 @Module({
 	imports: [
@@ -192,6 +209,16 @@ import { OperatorAdminUiOid4vciController } from './controllers/operator-admin-u
 		Oid4vpProfileService,
 		Oid4vpTrustService,
 		Oid4vpPresentationService,
+		...DESK_HANDLERS,
+		{
+			provide: DESK_INTERACTION_HANDLERS,
+			useFactory: (...handlers: unknown[]) => handlers,
+			inject: DESK_HANDLERS,
+		},
+		DeskClientService,
+		DeskInteractionService,
+		OidcProviderService,
+		OidcInteractionService,
 
 		// pipes
 		WalletByIdPipe,
@@ -226,6 +253,7 @@ import { OperatorAdminUiOid4vciController } from './controllers/operator-admin-u
 		OperatorAdminUiKeyController,
 		OperatorAdminUiOid4vciController,
 		OperatorAdminUiOid4vpController,
+		OperatorAdminUiDeskController,
 		OperatorAdminUiMicroblockController,
 
 		// additional controllers
@@ -248,6 +276,9 @@ import { OperatorAdminUiOid4vciController } from './controllers/operator-admin-u
 		Oid4vciProtocolController,
 		Oid4vpApiController,
 		Oid4vpProtocolController,
+		DeskApiController,
+		DeskInteractionPageController,
+		OidcInteractionController,
 	]
 })
 export class AppModule implements NestModule, OnApplicationBootstrap {

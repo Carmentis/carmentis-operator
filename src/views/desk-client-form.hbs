@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Desk client - Carmentis Operator</title>
+	<link rel="stylesheet" href="/admin/static/admin.css">
+	<link rel="icon" type="image/svg+xml" href="/admin/static/assets/img/favicon.svg">
+</head>
+<body>
+	<div class="layout">
+		{{>sidebar}}
+		<main class="main-content">
+			{{>topbar}}
+			<div class="content-area">
+				{{#if (eq mode "edit")}}
+				{{> breadcrumbs section="Carmentis Desk" sectionHref="/admin/desk/clients" item=client.name itemBase="/admin/desk/clients" itemId=client.id action="Edit"}}
+				<h2>Edit {{client.name}}</h2>
+				{{else}}
+				{{> breadcrumbs section="Carmentis Desk" sectionHref="/admin/desk/clients" item="New client"}}
+				<h2>New client</h2>
+				{{/if}}
+				{{>flash}}
+
+				<form method="post" action="{{#if (eq mode "edit")}}/admin/desk/clients/{{client.id}}{{else}}/admin/desk/clients{{/if}}">
+					<section class="detail-section">
+						<h3>Identity</h3>
+						<div class="form-group">
+							<label for="name">Name (admin)</label>
+							<input type="text" id="name" name="name" required value="{{client.name}}">
+						</div>
+						<div class="form-group">
+							<label for="slug">Identifier</label>
+							{{#if (eq mode "edit")}}
+							<input type="text" id="slug" value="{{client.slug}}" disabled>
+							<p class="schema-field-description">The identifier is part of the API paths and the default target of the signatures: it cannot change.</p>
+							{{else}}
+							<input type="text" id="slug" name="slug" required pattern="[a-z0-9][a-z0-9-]{0,62}" placeholder="e.g. shop">
+							<p class="schema-field-description">Lowercase letters, digits and "-". Used in <code>/api/v1/desk-clients/&lt;identifier&gt;/interactions</code> and as default <code>target</code> of the signatures; it cannot change afterwards.</p>
+							{{/if}}
+						</div>
+						<div class="form-group">
+							<label for="displayName">Name shown in Carmentis Desk</label>
+							<input type="text" id="displayName" name="displayName" value="{{client.displayName}}" placeholder="Defaults to the name">
+							<p class="schema-field-description">Carmentis Desk shows it to the user as the requester, and signs it in the authentications.</p>
+						</div>
+					</section>
+
+					<section class="detail-section">
+						<h3>Functions</h3>
+						<p class="section-intro">What this client may ask the users.</p>
+						{{#each interactionTypes}}
+						<div class="form-group">
+							<label><input type="checkbox" name="allowedInteractionTypes" value="{{this.type}}" {{#if this.checked}}checked{{/if}}> {{this.title}} <span class="muted mono small">{{this.type}}</span></label>
+						</div>
+						{{/each}}
+					</section>
+
+					<section class="detail-section">
+						<h3>Interactions</h3>
+						<div class="form-group">
+							<label for="interactionTtlSeconds">Validity (seconds)</label>
+							<input type="number" id="interactionTtlSeconds" name="interactionTtlSeconds" min="30" max="86400" required value="{{client.interactionTtlSeconds}}">
+							<p class="schema-field-description">How long the user has to answer. Your server can ask for another duration per interaction.</p>
+						</div>
+						<div class="form-group">
+							<label for="allowedRedirectUris">Allowed redirect URIs</label>
+							<textarea id="allowedRedirectUris" name="allowedRedirectUris" rows="3" placeholder="https://app.example.com/callback">{{client.allowedRedirectUrisText}}</textarea>
+							<p class="schema-field-description">One per line. Once the interaction is answered, the user can be sent back to one of these addresses, with <code>interaction_id</code> and <code>response_code</code>. A URI ending with <code>/</code> allows every address below it.</p>
+						</div>
+					</section>
+
+					<section class="detail-section">
+						<h3>Sign in with OpenID Connect</h3>
+						<p class="section-intro">Lets the application sign its users in with any OpenID Connect library ("Sign in with Carmentis Desk"): authorization code flow with PKCE. The <code>client_id</code> is the identifier of the client; a secret is generated when you enable it.</p>
+						<div class="form-group">
+							<label><input type="checkbox" name="oidcEnabled" {{#if client.oidcEnabled}}checked{{/if}}> Enable OpenID Connect for this client</label>
+							<p class="schema-field-description">Needs the "Sign in with Carmentis Desk" function.</p>
+						</div>
+						<div class="form-group">
+							<label for="oidcRedirectUris">Redirect URIs</label>
+							<textarea id="oidcRedirectUris" name="oidcRedirectUris" rows="2" placeholder="https://app.example.com/auth/callback">{{client.oidcRedirectUrisText}}</textarea>
+							<p class="schema-field-description">One per line, matched exactly (OpenID Connect does not allow prefixes).</p>
+						</div>
+						<div class="form-group">
+							<label for="oidcSubjectType">User identifier (<code>sub</code>)</label>
+							<select id="oidcSubjectType" name="oidcSubjectType">
+								<option value="pairwise" {{#if (eq client.oidcSubjectType "pairwise")}}selected{{/if}}>Pairwise: different for each client (recommended)</option>
+								<option value="public" {{#if (eq client.oidcSubjectType "public")}}selected{{/if}}>Public: the same for every client</option>
+							</select>
+							<p class="schema-field-description">Pairwise identifiers keep the clients from correlating their users. The public key of the user is given anyway in the <code>cmts_pk</code> claim with the <code>carmentis</code> scope.</p>
+						</div>
+					</section>
+
+					<button type="submit" class="btn btn-primary">{{#if (eq mode "edit")}}Save{{else}}Create{{/if}}</button>
+					<a href="/admin/desk/clients{{#if client.id}}/{{client.id}}{{/if}}" class="btn btn-secondary">Cancel</a>
+				</form>
+			</div>
+		</main>
+	</div>
+	<script src="/admin/static/admin.js"></script>
+</body>
+</html>
